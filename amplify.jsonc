@@ -1,0 +1,9 @@
+{
+  // The website only. "npm run build" makes the desktop app, which does not work in a browser.
+  "name": "recall-meet",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx vite build -c phone.vite.config.ts",
+    "output_directory": "out-phone"
+  }
+}
