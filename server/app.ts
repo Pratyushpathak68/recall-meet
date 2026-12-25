@@ -48,6 +48,15 @@ class Limit {
   }
 }
 
+/**
+ * The user's address, for the limits on login tries. `proxies`: how many of our own proxies stand in front.
+ * Each adds the address it saw at the end, so only the last ones are trusted: a user can type anything before them.
+ */
+export function address(req: Pick<IncomingMessage, 'headers' | 'socket'>, proxies: number): string {
+  const seen = String(req.headers['x-forwarded-for'] ?? '').split(',').map((x) => x.trim()).filter(Boolean)
+  return (proxies > 0 && seen[seen.length - proxies]) || (req.socket.remoteAddress ?? '')
+}
+
 async function raw(req: IncomingMessage, max: number): Promise<Buffer> {
   const parts: Buffer[] = []
   let size = 0
@@ -74,7 +83,7 @@ async function body(req: IncomingMessage): Promise<Record<string, unknown>> {
 const text = (v: unknown, max: number): string => (typeof v === 'string' && v.length <= max ? v.trim() : '')
 const bytes = (v: Binary | Buffer): Buffer => (Buffer.isBuffer(v) ? v : Buffer.from(v.buffer))
 
-export async function createApp(db: Db, vault: Vault, pro: Pro | null = null, bots: Bots | null = null, origins: string[] = [], google: Google | null = null, owners: Owners | null = null): Promise<RequestListener> {
+export async function createApp(db: Db, vault: Vault, pro: Pro | null = null, bots: Bots | null = null, origins: string[] = [], google: Google | null = null, owners: Owners | null = null, proxies = 0): Promise<RequestListener> {
   const users = db.collection<UserDoc>('users')
   const sessions = db.collection<SessionDoc>('sessions')
   const meetings = db.collection<MeetingDoc>('meetings')
@@ -114,7 +123,7 @@ export async function createApp(db: Db, vault: Vault, pro: Pro | null = null, bo
   async function answer(req: IncomingMessage): Promise<unknown> {
     const path = new URL(req.url ?? '/', 'http://x').pathname
     const route = `${req.method} ${path}`
-    const ip = req.socket.remoteAddress ?? ''
+    const ip = address(req, proxies)
     if (route === 'GET /api/health') return { ok: true }
 
     if (path.startsWith('/api/google/')) {

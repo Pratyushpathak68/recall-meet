@@ -42,14 +42,20 @@ try {
   // The network can also drop a connection just after the first one. Starting again is harmless.
   const begin = async (tries: number): Promise<RequestListener> => {
     try {
-      return await createApp(db, vault, pro, bots, origins, google, owners)
+      return await createApp(db, vault, pro, bots, origins, google, owners, Math.max(0, Number(setting('RECALL_PROXIES')) || 0))
     } catch (e) {
       if (tries <= 1 || !/Network|ServerSelection|PoolCleared/.test((e as Error).name)) throw e
       await new Promise((r) => setTimeout(r, 1500))
       return begin(tries - 1)
     }
   }
-  createServer(await begin(5)).listen(port, host, () => console.log(`RecallMeet server is ready on http://${host}:${port}`))
+  const server = createServer(await begin(5)).listen(port, host, () => console.log(`RecallMeet server is ready on http://${host}:${port}`))
+  // The host sends this before it starts a new version. Running requests may finish first.
+  process.once('SIGTERM', () => {
+    setTimeout(() => process.exit(0), 20_000).unref()
+    server.close(() => void client.close().finally(() => process.exit(0)))
+    server.closeIdleConnections()
+  })
 } catch (e) {
   console.error((e as Error).message)
   process.exit(1)

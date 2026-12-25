@@ -1,0 +1,10 @@
+{
+  "name": "recall-meet-server",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
+    "ical.js": "2.2.1",
+    "mongodb": "8.0.0"
+  }
+}

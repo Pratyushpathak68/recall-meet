@@ -1,0 +1,35 @@
+# Packs the server for AWS and starts it once as a check. No keys are used here.
+name: server
+on:
+  push:
+    branches: [master]
+    paths: [server/**, src/shared/**, Dockerfile, .dockerignore, .github/workflows/server.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mongo:
+        image: mongo:8
+        ports: ["27017:27017"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pack
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/recall-meet-server" >> "$GITHUB_ENV"
+          docker build -t server .
+      - name: Start it once
+        run: |
+          docker run -d --name try --network host -e MONGODB_URI=mongodb://127.0.0.1:27017 -e RECALL_DATA_KEY="$(openssl rand -hex 32)" server
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8787/api/health && exit 0; sleep 1; done
+          docker logs try; exit 1
+      - name: Upload
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for tag in latest "$GITHUB_SHA"; do docker tag server "$IMAGE:$tag"; docker push "$IMAGE:$tag"; done

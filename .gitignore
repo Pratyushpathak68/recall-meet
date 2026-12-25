@@ -2,6 +2,8 @@ node_modules/
 out/
 release/
 .env
+.env.*
+!.env.example
 *.log
 video/assets/demo.mp4
 video/.hyperframes/
