@@ -4,7 +4,7 @@ name: app
 on:
   push:
     branches: [master]
-    paths: [package.json, .github/workflows/app.yml]
+    paths: [package.json, resources/**, scripts/check-installer.mjs, .github/workflows/app.yml]
   workflow_dispatch:
 permissions:
   contents: write

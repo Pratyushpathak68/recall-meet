@@ -67,6 +67,7 @@ if (check('it installs without administrator rights', first.ok, first.info)) {
   const a = await open()
   check('the installed app opens with the welcome page', a.text.includes('Remember every meeting'), a.text.slice(0, 80))
   first = install()
+  await wait(500) // so that Node hears that the old copy closed
   check('installing again closes the open copy and works', first.ok && a.p.exitCode !== null, first.info)
   const b = await open()
   check('it opens after that too', b.text.includes('RecallMeet records'), b.text.slice(0, 80))

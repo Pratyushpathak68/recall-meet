@@ -22,16 +22,17 @@ ShowInstDetails nevershow
 !insertmacro MUI_LANGUAGE "English"
 
 ; Only the copy in the install folder is closed, never another one.
+; Sysnative: this installer is 32-bit, and a 32-bit PowerShell cannot see where a 64-bit app runs from.
 !macro CLOSE_APP
   !define L ${__LINE__}
-  nsExec::ExecToStack `powershell -NoProfile -Command "if (Get-Process ${PRODUCT_FILENAME} -EA 0 | ? Path -eq '$INSTDIR\${EXE}') { exit 7 }"`
+  nsExec::ExecToStack `"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command "if (Get-Process ${PRODUCT_FILENAME} -EA 0 | ? Path -eq '$INSTDIR\${EXE}') { exit 7 }"`
   Pop $0
   Pop $1
   StrCmp $0 7 0 done_${L}
   MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "${PRODUCT_NAME} is open and will be closed. If it is recording, stop the recording first." /SD IDOK IDOK close_${L}
   Abort
   close_${L}:
-  nsExec::ExecToStack `powershell -NoProfile -Command "Get-Process ${PRODUCT_FILENAME} -EA 0 | ? Path -eq '$INSTDIR\${EXE}' | Stop-Process -Force; Start-Sleep 1"`
+  nsExec::ExecToStack `"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command "Get-Process ${PRODUCT_FILENAME} -EA 0 | ? Path -eq '$INSTDIR\${EXE}' | Stop-Process -Force; Start-Sleep 1"`
   Pop $0
   Pop $1
   done_${L}:
