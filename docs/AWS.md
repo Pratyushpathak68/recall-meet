@@ -21,16 +21,9 @@ Lightsail > CloudShell > Actions > Upload file, then `bash start-server.sh`. It 
 ### The same by hand
 Image from step 1, open port `8787` HTTP, public endpoint port `8787`, health check path `/api/health`.
 
-| Variable | Value |
-|---|---|
-| `RECALL_PUBLIC_URL` | the address from step 2, no `/` at the end |
-| `RECALL_ORIGINS` | `https://recall-meet.amplify.app` |
-| `RECALL_PROXIES` | `1` |
-| `RECALL_DB` | `recallmeet_online` |
-| `RECALL_DATA_KEY` | the value of `ONLINE_RECALL_DATA_KEY` in `.env` |
-| `MONGODB_URI`, `GROQ_API_KEY`, `ELEVENLABS_API_KEY`, `OWNER_EMAILS` | from `.env` |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | from Google, after making a new secret |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | test keys (`rzp_test_`) |
+One variable is enough: name `RECALL_SETTINGS`, value from `npm run server:keys`. That puts every setting and key from `.env`
+on the clipboard as one value, so just press Ctrl+V. It is not encrypted: treat it like a password. It wins over
+variables with the old names. After changing a key in `.env`: Modify and redeploy, and paste it again.
 
 It has its own database and key, so the copy on the laptop keeps working and nothing is moved.
 Everyone who can open this AWS account can read these values.

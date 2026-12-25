@@ -36,7 +36,7 @@ export function DownloadPage({ installer }: { installer: string | null }) {
         <section className="card plan">
           <h2>RecallMeet for Windows</h2>
           <p className="for">For calls on your laptop</p>
-          <List of={['Notices a Meet, Teams or Zoom call and offers to record', 'Records the call and your microphone, after everyone agreed', 'Recordings are saved encrypted on your laptop', 'Windows 10 or 11, about 360 MB']} />
+          <List of={['Notices a Meet, Teams or Zoom call and records it by itself, or asks you first', 'Records the call and your microphone, after everyone agreed', 'Recordings are saved encrypted on your laptop', 'Windows 10 or 11, about 360 MB']} />
           {!installer ? <p className="notice">Coming soon</p>
             : small ? <p className="notice">Open this page on your Windows laptop to download it.</p>
               : <a className="btn yellow" href={installer}>Download for Windows</a>}

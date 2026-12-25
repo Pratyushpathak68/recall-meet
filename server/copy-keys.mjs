@@ -13,7 +13,10 @@ if (missing.length) {
   console.log('Empty in .env:', missing.join(', '))
   process.exit(1)
 }
-const all = Object.fromEntries([...NEEDED, ...EXTRA].map(([name, from = name]) => [name, env[from]?.trim()]).filter(([, v]) => v))
+// The other settings of the online server. They are not secret.
+const online = readFileSync(new URL('../src/shared/online.ts', import.meta.url), 'utf8').match(/ONLINE[^=]*= '(https:[^']+)'/)[1]
+const OPEN = { RECALL_PUBLIC_URL: online, RECALL_ORIGINS: 'https://recall-meet.amplify.app', RECALL_PROXIES: '1', RECALL_DB: 'recallmeet_online' }
+const all = Object.assign(OPEN, Object.fromEntries([...NEEDED, ...EXTRA].map(([name, from = name]) => [name, env[from]?.trim()]).filter(([, v]) => v)))
 // Through stdin, so that the value is not in the list of running programs.
 const r = spawnSync('powershell', ['-NoProfile', '-Command', 'Set-Clipboard -Value ([Console]::In.ReadToEnd())'], { input: Buffer.from(JSON.stringify(all)).toString('base64') })
 console.log(r.status === 0 ? 'Copied. On AWS, click the empty box next to RECALL_SETTINGS and press Ctrl+V.' : 'The clipboard did not work.')

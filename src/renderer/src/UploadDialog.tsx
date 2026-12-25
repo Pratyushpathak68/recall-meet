@@ -3,7 +3,11 @@ import { ACCEPT, useDrop } from './useDrop'
 import { here } from './hooks'
 import { importFile } from './importFile'
 
+/** A phone or tablet. The website on a computer can take a dropped file, like the app. */
+const isTouch = (): boolean => here() === 'phone' && matchMedia('(pointer: coarse)').matches
+
 export function UploadDialog({ close, open, given = null }: { close: () => void; open: (id: string) => void; given?: File | null }) {
+  const touch = isTouch()
   const ref = useRef<HTMLDialogElement>(null)
   const cancelled = useRef(false)
   const [file, setFile] = useState<File | null>(given)
@@ -46,9 +50,9 @@ export function UploadDialog({ close, open, given = null }: { close: () => void;
         <>
           <label className={over ? 'pick over' : 'pick'}>
             Only the sound is kept. Your own file does not change.
-            {here() === 'laptop' && <b className="pick-drop">Drop the file here, or copy it and press Ctrl+V</b>}
+            {!touch && <b className="pick-drop">Drop the file here, or copy it and press Ctrl+V</b>}
             {file && !input.current?.files?.length && <b className="given">{file.name}</b>}
-            <input ref={input} type="file" className={file && !input.current?.files?.length ? 'quiet' : undefined} accept={here() === 'phone' ? 'audio/*,video/*,.mkv,.m4a' : ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            <input ref={input} type="file" className={file && !input.current?.files?.length ? 'quiet' : undefined} accept={touch ? 'audio/*,video/*,.mkv,.m4a' : ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           </label>
           <fieldset className="plain">
             <legend>Who speaks in it?</legend>
