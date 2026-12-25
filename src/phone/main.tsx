@@ -5,7 +5,7 @@ import { Broken } from '../renderer/src/Broken'
 import '../renderer/src/compress'
 import '../renderer/src/style.css'
 import { disk, PhoneBox } from './disk'
-import { ONLINE } from '../shared/online'
+import { INSTALLER, ONLINE } from '../shared/online'
 import { phoneApi } from './host'
 import { dataKey } from './key'
 
@@ -20,7 +20,7 @@ async function begin(): Promise<void> {
   if (!secret) return root.render(<Locked name={name} />)
   await disk.open(box)
   window.recall = phoneApi(secret, { server: env.VITE_RECALL_SERVER || (env.MODE === 'site' ? ONLINE : null), groq: env.VITE_RECALL_GROQ_URL, elevenlabs: env.VITE_RECALL_ELEVENLABS_URL },
-    env.MODE === 'site' ? { installer: env.VITE_RECALL_INSTALLER?.startsWith('https://') ? env.VITE_RECALL_INSTALLER : null } : undefined)
+    env.MODE === 'site' ? { installer: INSTALLER } : undefined)
   root.render(<Broken><App /></Broken>)
 }
 
