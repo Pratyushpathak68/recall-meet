@@ -97,7 +97,7 @@ export function MeetingDecisions({ meeting: m, textOn, play, open }: { meeting: 
       {job?.state === 'working' || job?.state === 'queued' ? <p className="notice" role="status">{job.state === 'working' ? 'Looking for decisions.' : 'Waiting for its turn.'}</p>
         : job?.state === 'waiting' ? <p className="notice" role="status">The service is not available or its limit is reached. This continues by itself at {time(job.until)} if RecallMeet stays open.</p>
         : job?.state === 'stopped' ? <div className="error" role="alert"><p>{job.error}</p>{button('Try again')}</div>
-        : m.decisionState === 'none' ? <div className="notice"><p>{textOn ? 'Find what was decided, rejected or left open. The transcript is sent to the AI service chosen in Settings (Groq in Free).' : 'Log in under Settings to find decisions.'}</p>{button('Find decisions')}</div>
+        : m.decisionState === 'none' ? <div className="notice"><p>{textOn ? 'Find what was decided, rejected or left open. The transcript is sent to an online AI service through our server.' : 'Log in under Settings to find decisions.'}</p>{button('Find decisions')}</div>
         : m.decisionState === 'old' ? <div className="notice"><p>The transcript changed after this check.</p>{button('Check again')}</div>
         : !list.length && <p className="muted">No decision or proposal was found in this meeting.</p>}
       <Groups list={list} play={play} open={open} />

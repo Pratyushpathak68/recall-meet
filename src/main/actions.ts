@@ -44,7 +44,7 @@ export interface Parts {
   pushMeetings(): void
 }
 
-const NO_TEXT = 'Log in under Settings first, or add your own Groq key there.'
+const NO_TEXT = 'Log in under Settings first.'
 
 const NAMES = ['list', 'getMeeting', 'listDecisions', 'findDecisions', 'correctDecision', 'unlinkDecision', 'askDecisions',
   'correct', 'finishText', 'copyText', 'listTasks', 'findTasks', 'changeTask', 'askMeeting', 'runPrompt',
@@ -159,7 +159,7 @@ export function actions(parts: Parts): Shared {
   handle.separateVoices = (id: string, agreed: unknown) => {
     const m = store.get(id)
     if (agreed !== true || !m || m.status !== 'done' || m.pending.length || m.voicesAt) return
-    if (voiceKey.from() === 'none' && !ai.usesPro('speech')) throw new Error('Add your ElevenLabs key in Settings first.')
+    if (voiceKey.from() === 'none' && !ai.usesPro('speech')) throw new Error('Telling voices apart comes with a paid plan. See Plans.')
     consentLog.add('sent to ElevenLabs', id)
     voices.add(id)
   }

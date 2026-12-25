@@ -26,7 +26,7 @@ export class ElevenLabs {
   constructor(private key: () => string | null, private base = BASE) {}
 
   private async call(form: FormData, key: string | null): Promise<Response> {
-    if (!key) throw new AiError('Add your ElevenLabs key in Settings first.')
+    if (!key) throw new AiError('Telling voices apart comes with a paid plan. See Plans.')
     form.append('model_id', 'scribe_v3')
     try {
       return await fetch(`${this.base}/speech-to-text`, { method: 'POST', headers: { 'xi-api-key': key }, body: form, signal: AbortSignal.timeout(900_000) })

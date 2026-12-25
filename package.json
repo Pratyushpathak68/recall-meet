@@ -15,6 +15,7 @@
     "test": "vitest run",
     "server": "node server/main.ts",
     "server:key": "node server/make-key.mjs",
+    "server:aws": "node server/make-aws.mjs",
     "server:pay": "node server/set-razorpay.mjs",
     "dist": "electron-vite build && electron-builder --win",
     "phone": "vite -c phone.vite.config.ts --port 5199",

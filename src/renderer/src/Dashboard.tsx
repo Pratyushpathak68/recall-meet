@@ -2,7 +2,7 @@ import { Check, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { MeetingRow, Prompt, TaskView } from '../../shared/types'
 import type { Open } from './Ask'
-import { dayStart, duration, here, size } from './hooks'
+import { dayStart, device, duration, here, size } from './hooks'
 import { Waiting } from './Notetaker'
 import { Empty, MeetingTable } from './Meetings'
 import { TaskItem } from './Tasks'
@@ -28,7 +28,7 @@ export function Dashboard({ meetings, textOn, needLogin, open, go, ask, record, 
   const sum = (list: MeetingRow[], f: (m: MeetingRow) => number): number => list.reduce((t, m) => t + f(m), 0)
   const latest = meetings.find((m) => m.status === 'done')
   const steps: [string, string, boolean, (() => void) | undefined][] = [
-    [needLogin || textOn ? 'Log in' : 'Add a free Groq key', needLogin ? 'It is free, and turns speech into text.' : 'It turns speech into text.', textOn, () => go('settings')],
+    ['Log in', needLogin ? 'It is free, and turns speech into text.' : 'Login opens soon. You can already record and add files.', textOn, needLogin ? () => go('settings') : undefined],
     [here() === 'phone' ? 'Record a class or add a file' : 'Record a call or add a file', 'A short video is a good first try.', meetings.length > 0, addFile],
     ['Open it and press Brief', 'You get the main points with times.', meetings.some((m) => m.answers > 0), latest && (() => open(latest.id))],
     ['Save a prompt of your own', 'It becomes a button on every meeting.', !!prompts?.length, () => go('prompts')]
@@ -57,7 +57,7 @@ export function Dashboard({ meetings, textOn, needLogin, open, go, ask, record, 
                 <li key={name} className={done ? 'done' : now ? 'now' : undefined}>
                   <span className="step-mark" aria-hidden="true">{done ? <Check size={15} /> : i + 1}</span>
                   <span><b>{name}</b><small>{done ? 'Done' : why}</small></span>
-                  {now && act && <button className="btn small" onClick={act}>{[needLogin ? 'Log in' : 'Open settings', 'Add a file', 'Open meeting', 'New prompt'][i]}</button>}
+                  {now && act && <button className="btn small" onClick={act}>{['Log in', 'Add a file', 'Open meeting', 'New prompt'][i]}</button>}
                 </li>
               )
             })}
@@ -79,7 +79,7 @@ export function Dashboard({ meetings, textOn, needLogin, open, go, ask, record, 
           </div>
           <Chart meetings={meetings} today={today} />
           <p className="muted">
-            {meetings.length} {meetings.length === 1 ? 'recording' : 'recordings'}, {duration(sum(meetings, (m) => m.duration))} in total, {size(sum(meetings, (m) => m.audioBytes))} on this {here()}.
+            {meetings.length} {meetings.length === 1 ? 'recording' : 'recordings'}, {duration(sum(meetings, (m) => m.duration))} in total, {size(sum(meetings, (m) => m.audioBytes))} on this {device()}.
           </p>
         </>
       )}

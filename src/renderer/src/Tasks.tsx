@@ -47,7 +47,7 @@ export function MeetingTasks({ meeting: m, textOn, play, open }: { meeting: Meet
       {job?.state === 'working' || job?.state === 'queued' ? <p className="notice" role="status">{job.state === 'working' ? 'Looking for tasks.' : 'Waiting for its turn.'}</p>
         : job?.state === 'waiting' ? <p className="notice" role="status">The service is not available or its limit is reached. This continues by itself at {time(job.until)} if RecallMeet stays open.</p>
         : job?.state === 'stopped' ? <div className="error" role="alert"><p>{job.error}</p>{button('Try again')}</div>
-        : m.notesState === 'none' ? <div className="notice"><p>{textOn ? 'Find who has to do what, and by when. The transcript is sent to the AI service chosen in Settings (Groq in Free).' : 'Log in under Settings to find tasks.'}</p>{button('Find tasks')}</div>
+        : m.notesState === 'none' ? <div className="notice"><p>{textOn ? 'Find who has to do what, and by when. The transcript is sent to an online AI service through our server.' : 'Log in under Settings to find tasks.'}</p>{button('Find tasks')}</div>
         : m.notesState === 'old' ? <div className="notice"><p>The transcript or a speaker name changed after this check.</p>{button('Check again')}</div>
         : !list.length && <p className="muted">No task was found in this meeting.</p>}
       <ul className="decisions">{list.map((t) => <TaskItem key={t.id} t={t} play={play} open={open} />)}</ul>

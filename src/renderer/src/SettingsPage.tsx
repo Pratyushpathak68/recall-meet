@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { AccountCard } from './AccountCard'
 import { here } from './hooks'
 import { BackupCard } from './BackupCard'
@@ -51,7 +50,7 @@ export function SettingsPage({ settings: s, save, keyFrom, voiceKey, keyChanged,
         <legend>Text</legend>
         <label className="check">
           <input type="checkbox" checked={s.makeText} onChange={(e) => save({ makeText: e.target.checked })} />
-          <span><b>Turn speech into text</b><small>Speech goes through our server to Groq, an online service, to make the text. With your own key it goes to Groq directly. The text of a call is then sent there again to find decisions and tasks. When you ask something, the lines that fit your question are sent too. Silence is not sent. When this is off, no sound and no text is sent for this.</small></span>
+          <span><b>Turn speech into text</b><small>Speech goes through our server to Groq, an online service, to make the text. The text of a call is then sent there again to find decisions and tasks. When you ask something, the lines that fit your question are sent too. Silence is not sent. When this is off, no sound and no text is sent for this.</small></span>
         </label>
         <label className="field">
           <span><b>Language</b><small>Keep "Find by itself" for Hinglish. Choose English only if nobody speaks Hindi: it can turn "not confirmed" into "confirmed".</small></span>
@@ -61,16 +60,8 @@ export function SettingsPage({ settings: s, save, keyFrom, voiceKey, keyChanged,
             <option value="en">English</option>
           </select>
         </label>
-        <details open={keyFrom === 'saved' || !account?.available}>
-          <summary>Use my own Groq key</summary>
-          <p className="muted">Not needed when you are logged in. With your own free key you do not share the daily limit with others.</p>
-          <KeyField service="groq" from={keyFrom} changed={keyChanged} />
-        </details>
-      </fieldset>
-      <fieldset className="card">
-        <legend>Voices</legend>
-        <p className="muted">Optional. Tells several people on the other side apart. Nothing is sent until you press "Separate" on a meeting.</p>
-        <KeyField service="elevenlabs" from={voiceKey} changed={keyChanged} />
+        {keyFrom === 'saved' && <SavedKey service="groq" changed={keyChanged} />}
+        {voiceKey === 'saved' && <SavedKey service="elevenlabs" changed={keyChanged} />}
       </fieldset>
       {!phone && <><BackupCard />
       <p className="muted">Closing the window keeps RecallMeet running near the clock. To close it fully, right-click its icon there and choose Quit.</p></>}
@@ -78,50 +69,12 @@ export function SettingsPage({ settings: s, save, keyFrom, voiceKey, keyChanged,
   )
 }
 
-const KEY = { groq: ['Groq key', 'console.groq.com'], elevenlabs: ['ElevenLabs key', 'elevenlabs.io (it needs only Speech to Text)'] } as const
-
-function KeyField({ service, from, changed }: { service: Service; from: KeyFrom; changed: () => void }) {
-  const [name, site] = KEY[service]
-  const id = `${service}-key`
-  const [value, setValue] = useState('')
-  const [state, setState] = useState<'idle' | 'checking' | { error: string }>('idle')
-  const save = async (): Promise<void> => {
-    setState('checking')
-    try {
-      await window.recall.saveKey(value, service)
-      setValue('')
-      setState('idle')
-      changed()
-    } catch (e) {
-      // Electron puts its own words before the message.
-      setState({ error: (e as Error).message.replace(/^.*?Error: /, '') })
-    }
-  }
-  if (from === 'saved') {
-    return (
-      <div className="field">
-        <span><b>{name}</b><small>Saved on this {here()}, encrypted.</small></span>
-        <button className="btn plain small" onClick={() => void window.recall.removeKey(service).then(changed)}>Remove key</button>
-      </div>
-    )
-  }
+/** Old versions asked for keys. Nobody has to add one now, but one saved then can still be removed. */
+function SavedKey({ service, changed }: { service: Service; changed: () => void }) {
   return (
-    <form
-      className="field"
-      onSubmit={(e) => {
-        e.preventDefault()
-        void save()
-      }}
-    >
-      <label htmlFor={id}>
-        <b>{name}</b>
-        <small>{from === 'env' ? 'Using the key from the .env file. You can save another one here.' : `Get a free key at ${site}, then paste it here. It is stored encrypted on this ${here()}.`}</small>
-      </label>
-      <div className="actions">
-        <input id={id} type="password" autoComplete="off" spellCheck={false} value={value} onChange={(e) => setValue(e.target.value)} />
-        <button className="btn small" disabled={!value.trim() || state === 'checking'}>{state === 'checking' ? 'Checking' : 'Save key'}</button>
-      </div>
-      {typeof state === 'object' && <p className="error" role="alert">{state.error}</p>}
-    </form>
+    <div className="field">
+      <span><b>{service === 'groq' ? 'Groq key' : 'ElevenLabs key'}</b><small>Saved by an older version, encrypted. It is no longer needed after you log in.</small></span>
+      <button className="btn plain small" onClick={() => void window.recall.removeKey(service).then(changed)}>Remove key</button>
+    </div>
   )
 }

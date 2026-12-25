@@ -29,7 +29,7 @@ export class Groq {
   ) {}
 
   private async call(path: string, init: () => RequestInit, maxWait: number, key = this.key()): Promise<Response> {
-    if (!key) throw new AiError('Log in under Settings first, or add your own Groq key there.')
+    if (!key) throw new AiError('Log in under Settings first.')
     for (let attempt = 0; ; attempt++) {
       let res: Response
       try {

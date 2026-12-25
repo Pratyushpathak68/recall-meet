@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Account } from '../../shared/types'
-import { here, plain, time } from './hooks'
+import { device, plain, time } from './hooks'
 
 export function AccountCard({ account: a }: { account: Account }) {
   const [mode, setMode] = useState<'login' | 'register' | 'delete'>('login')
@@ -28,7 +28,7 @@ export function AccountCard({ account: a }: { account: Account }) {
   return (
     <section className="card">
       <h2>Account</h2>
-      {!a.available ? <p className="muted">Login is not available in this version yet. Everything works without it, on this {here()} only.</p> : signedIn ? (
+      {!a.available ? <p className="muted">Login is not available in this version yet. Everything works without it, on this {device()} only.</p> : signedIn ? (
         <>
           <p><b>{a.user!.name}</b>, {a.user!.email}</p>
           <p className={a.state === 'error' ? 'error' : 'muted'} role="status">
@@ -40,7 +40,7 @@ export function AccountCard({ account: a }: { account: Account }) {
           </p>
           {mode === 'delete' ? (
             <form className="login" onSubmit={(e) => { e.preventDefault(); void go(() => window.recall.deleteAccount(password)) }}>
-              <p>This deletes your account and all transcripts saved online. Meetings on this {here()} stay. Pro days that are left are lost. {a.user!.google ? 'Type your email to confirm.' : 'Type your password to confirm.'}</p>
+              <p>This deletes your account and all transcripts saved online. Meetings on this {device()} stay. Pro days that are left are lost. {a.user!.google ? 'Type your email to confirm.' : 'Type your password to confirm.'}</p>
               {a.user!.google ? <label>Email <input required autoComplete="off" maxLength={200} value={password} onChange={(e) => setPassword(e.target.value)} /></label> : passwordField('Password', 'current-password')}
               <div className="actions">
                 <button className="btn danger" disabled={busy}>Delete my account</button>
@@ -63,7 +63,7 @@ export function AccountCard({ account: a }: { account: Account }) {
             void go(() => (mode === 'register' ? window.recall.register(name, email, password) : window.recall.login(email, password)))
           }}
         >
-          <p>{a.user ? 'Please log in again to keep saving online.' : `Log in to open your transcripts on your laptop and your phone. Transcripts already on this ${here()} are then saved to your account too, encrypted, except those marked "Keep only on this ${here()}".`}</p>
+          <p>{a.user ? 'Please log in again to keep saving online.' : `Log in to open your transcripts on your laptop and your phone. Transcripts already on this ${device()} are then saved to your account too, encrypted, except those marked "Keep only on this ${device()}".`}</p>
           <button type="button" className="btn plain google" disabled={busy} onClick={() => void go(() => window.recall.signInGoogle())}><GoogleMark /> {busy ? 'Please wait' : 'Continue with Google'}</button>
           <p className="or"><span>or with email</span></p>
           {mode === 'register' && <label>Name <input required autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></label>}

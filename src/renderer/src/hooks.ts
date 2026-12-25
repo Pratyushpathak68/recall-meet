@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import type { LiveState } from '../../shared/types'
 
 /** What the user holds, for the words on the screen. */
+/** For sentences: the website runs on both, so it cannot say which one. */
+export const device = (): 'phone' | 'laptop' | 'device' => (window.recall.phone?.site ? 'device' : here())
 export const here = (): 'phone' | 'laptop' => (window.recall.phone ? 'phone' : 'laptop')
 
 const SMALL = '(max-width: 820px)'

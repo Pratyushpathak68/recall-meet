@@ -130,7 +130,7 @@ function Status({ meeting: m, settings, textOn, openSettings }: { meeting: Meeti
     if (!live && !left) return m.segments.length ? null : <p className="muted">No speech was heard in this recording.</p>
     return (
       <div className="notice">
-        <p>{settings.makeText ? 'Log in under Settings to turn speech into text for free. Your own Groq key works too.' : 'Text is switched off, so the sound stays here.'}</p>
+        <p>{settings.makeText ? 'Log in under Settings to turn speech into text for free.' : 'Text is switched off, so the sound stays here.'}</p>
         <button className="btn plain small" onClick={openSettings}>Open settings</button>
       </div>
     )

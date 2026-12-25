@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { ONLINE } from '../shared/online'
 import { app, BrowserWindow, clipboard, desktopCapturer, dialog, ipcMain, Menu, nativeImage, Notification, protocol, screen, session, shell, Tray } from 'electron'
 import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron'
 import { join } from 'node:path'
@@ -130,8 +131,8 @@ function pushMeetings(): void {
   sound.schedule()
 }
 
-// Not online yet, so an installed copy has no login. Use https there: only this laptop may be reached without it.
-const SERVER = app.isPackaged ? null : (process.env.RECALL_SERVER_URL ?? 'http://127.0.0.1:8787')
+// Without https only this laptop may be reached.
+const SERVER = app.isPackaged ? ONLINE : (process.env.RECALL_SERVER_URL ?? 'http://127.0.0.1:8787')
 
 function showMain(): void {
   if (main.isMinimized()) main.restore()

@@ -158,14 +158,13 @@ try {
     check('its length and name are right', Math.abs(m.duration - info) < 0.2 && m.title === 'Team class', `${m.duration.toFixed(2)} s, file ${info.toFixed(2)} s`)
 
     await w.click('Open settings')
-    await w.run(`document.querySelector('#groq-key').closest('details').open = true`)
-    await w.type('#groq-key', 'wrong')
-    await w.click('Save key')
-    check('a wrong key is refused', await w.see('did not accept this key'))
+    check('nobody is asked for a key', !(await w.run(`/key/i.test(document.querySelector('main').innerText)`)))
+    // The page has no field for a key. Old copies can still have one, so it must keep working.
+    const save = (key) => w.run(`window.recall.saveKey('${key}').then(() => 'saved', (e) => e.message)`)
+    check('a wrong key is refused', (await save('wrong')).includes('did not accept this key'))
     await w.shot('2-settings')
-    await w.type('#groq-key', KEY)
-    await w.click('Save key')
-    check('a good key is accepted', await w.see('Saved on this laptop, encrypted'))
+    check('a good key is accepted', (await save(KEY)) === 'saved')
+    await w.run(`window.recall.list().then(([m]) => window.recall.rename(m.id, m.title))`) // the page looks again
     const file = join(data, 'groq-key.bin')
     check('the key is stored encrypted', existsSync(file) && !readFileSync(file).includes(KEY))
 

@@ -201,12 +201,10 @@ async function partFiles(looks) {
   await w.click('More')
   await looks('3-more')
   await w.click('Settings', '.more')
-  await w.see('own Groq key')
+  await w.see('Turn speech into text')
   await looks('4-settings')
-  await w.click('Use my own Groq key')
-  await w.type('#groq-key', 'gsk_test_not_real')
-  await w.click('Save key')
-  check('key is saved', await w.see('Remove key'))
+  check('nobody is asked for a key', !(await w.run(`/key/i.test(document.querySelector('main').innerText)`)))
+  check('key is saved', (await w.run(`window.recall.saveKey('gsk_test_not_real').then(() => 'saved', (e) => e.message)`)) === 'saved')
   check('laptop-only settings are hidden', !(await w.run(`/Start with the laptop|Record by itself|backup|Windows/i.test(document.body.innerText)`)))
 
   // A file from the phone, played and turned into text.

@@ -14,7 +14,11 @@ Nano has too little memory: one login uses 128 MB for a moment, one long file up
 and Google sign-ins are kept in memory. A disabled service still costs money; only deleting it stops the cost.
 Copy its public address: `https://NAME.XXXX.ap-south-1.cs.amazonlightsail.com`.
 
-## 3. Deployment
+## 3. Start it, the short way
+`npm run server:aws` makes `release/start-server.sh` from `.env`. It holds keys: never share it, delete it after use.
+Lightsail > CloudShell > Actions > Upload file, then `bash start-server.sh`. It prints DONE, or the server's log. Do the same after changing a key.
+
+### The same by hand
 Image from step 1, open port `8787` HTTP, public endpoint port `8787`, health check path `/api/health`.
 
 | Variable | Value |
@@ -35,7 +39,7 @@ Everyone who can open this AWS account can read these values.
 - Atlas > Network Access: a Lightsail container has no fixed address, so it needs `0.0.0.0/0`. Then only the database
   password protects it: use a long random one, and a database user that can reach only this project's data.
 - Google console > Clients: add `https://ADDRESS/api/google/done`.
-- Amplify > Environment variables: `VITE_RECALL_SERVER` = the address. It is not a secret. Then redeploy.
+- `src/shared/online.ts` holds the address. The website and the installed app both use it.
 
 ## 5. Check
 `https://ADDRESS/api/health` shows `{"ok":true}`. Log in on the website, add a file, press Brief.

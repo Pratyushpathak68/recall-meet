@@ -1,6 +1,6 @@
 import { Copy, Eye, Lock, Mic, Trash2, Users, Video } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { here } from './hooks'
+import { device, here } from './hooks'
 import mark from './assets/mark.png'
 import name from './assets/name.png'
 import { Wave } from './Wave'
@@ -11,7 +11,7 @@ export function Welcome({ onAccept }: { onAccept: () => void }) {
     [Users, 'Ask everyone first', "Recording people without their agreement can be against the law and your company's rules."],
     [Eye, 'You always see it', phone ? 'The top of the app shows that it records, with a Stop button.' : 'A small box stays on screen while recording, with a Stop button.'],
     [Trash2, 'If someone says no', 'Press "Someone objected". It stops and deletes the recording.'],
-    [Lock, `Recordings are saved on this ${here()}`, `They are encrypted here. If you log in, the speech goes through our server to Groq, an online service, to make text and find decisions, and transcripts are saved on our server. Our server does not keep the sound.`]
+    [Lock, `Recordings are saved on this ${device()}`, `They are encrypted here. If you log in, the speech goes through our server to Groq, an online service, to make text and find decisions, and transcripts are saved on our server. Our server does not keep the sound.`]
   ] as const
   return (
     <div className="welcome">

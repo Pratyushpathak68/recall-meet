@@ -1,6 +1,7 @@
 import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
+import { ONLINE } from './src/shared/online.ts'
 
 const at = (p: string): string => resolve(import.meta.dirname, p)
 
@@ -10,7 +11,7 @@ const at = (p: string): string => resolve(import.meta.dirname, p)
  */
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, import.meta.dirname, 'VITE_')
-  const services = ['https://api.groq.com', 'https://api.elevenlabs.io', env.VITE_RECALL_SERVER, env.VITE_RECALL_GROQ_URL, env.VITE_RECALL_ELEVENLABS_URL].flatMap((u) => (u ? [new URL(u).origin] : []))
+  const services = ['https://api.groq.com', 'https://api.elevenlabs.io', env.VITE_RECALL_SERVER || (mode === 'site' ? ONLINE : null), env.VITE_RECALL_GROQ_URL, env.VITE_RECALL_ELEVENLABS_URL].flatMap((u) => (u ? [new URL(u).origin] : []))
   const CSP = `default-src 'self'; script-src 'self' blob:; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src blob:; connect-src 'self' ${[...new Set(services)].join(' ')}`
   return {
     root: at('src/phone'),

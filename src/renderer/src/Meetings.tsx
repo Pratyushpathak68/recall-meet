@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { MeetingRow, MeetingView, Settings } from '../../shared/types'
 import { MeetingAsk } from './Ask'
 import { MeetingDecisions } from './Decisions'
-import { clock, dayName, dayStart, duration, here, size, time, when } from './hooks'
+import { clock, dayName, dayStart, device, duration, here, size, time, when } from './hooks'
 import { MeetingTasks } from './Tasks'
 import { Transcript } from './Transcript'
 import { Voices } from './Voices'
@@ -103,19 +103,20 @@ function useSound(m: MeetingRow | null): string | undefined {
 const TABS = ['Ask', 'Tasks', 'Decisions', 'Details'] as const
 type Tab = (typeof TABS)[number]
 
-export function MeetingPage({ meeting: m, settings, textOn, signedIn, at, open, back, openSettings, managePrompts, voicesOn }: {
-  /** Voices can be told apart, with an ElevenLabs key or with Pro. */
+export function MeetingPage({ meeting: m, settings, textOn, signedIn, at, open, back, openSettings, openPlans, managePrompts, voicesOn }: {
+  /** Voices can be told apart, with Pro. */
   voicesOn: boolean
   managePrompts: () => void
   meeting: MeetingRow
   settings: Settings
-  /** Text can be made, with a Groq key or with Pro. */
+  /** Text can be made, after a login. */
   textOn: boolean
   signedIn: boolean
   at?: number
   open: (id: string, at?: number) => void
   back: () => void
   openSettings: () => void
+  openPlans: () => void
 }) {
   const audio = useRef<HTMLAudioElement>(null)
   /** Where the player is. */
@@ -163,7 +164,7 @@ export function MeetingPage({ meeting: m, settings, textOn, signedIn, at, open, 
       <section className="card pane" aria-label="Recording and transcript">
         {!done && <p className="notice">{m.status === 'recording' ? 'Recording now. You can play it after you stop.' : 'Adding the file.'}</p>}
         {done && (sound ? <audio ref={audio} controls src={src} onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)} /> : <p className="muted">{m.soundRemovedAt ? `The old sound was removed on ${when(m.soundRemovedAt)}, as chosen in Settings. The transcript stays.` : m.duration > 0 ? 'The sound is only on the device that recorded this meeting.' : 'No sound was saved.'}</p>)}
-        {view && <Voices meeting={view} now={now} voicesOn={voicesOn} textOn={settings.makeText} play={playable} openSettings={openSettings} />}
+        {view && <Voices meeting={view} now={now} voicesOn={voicesOn} textOn={settings.makeText} play={playable} openSettings={openSettings} openPlans={openPlans} />}
         {view && <Transcript meeting={view} settings={settings} textOn={textOn} now={now} play={playable} openSettings={openSettings} />}
       </section>
       <section className="card pane">
@@ -192,7 +193,7 @@ export function MeetingPage({ meeting: m, settings, textOn, signedIn, at, open, 
               {done && signedIn && (
                 <label className="check">
                   <input type="checkbox" checked={!!m.private} onChange={(e) => void window.recall.setPrivate(m.id, e.target.checked)} />
-                  <span><b>Keep only on this {here()}</b><small>This meeting is not saved in your account. If it was saved before, it is removed there and from your other devices.</small></span>
+                  <span><b>Keep only on this {device()}</b><small>This meeting is not saved in your account. If it was saved before, it is removed there and from your other devices.</small></span>
                 </label>
               )}
               {done && (

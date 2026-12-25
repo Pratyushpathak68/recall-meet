@@ -79,7 +79,7 @@ export function PlansPage({ account, plan, settings: s, save, openSettings, getA
             <h2>{t.name}</h2>
             <p className="price"><b>{rupees(t.price)}</b> per month</p>
             <ul>
-              {[`${t.hours} hours of speech to text, better with Hinglish`, `${t.questions.toLocaleString('en-IN')} AI requests`, `${t.bot} hours of notetaker for calls on your phone`, 'Tells the voices in a meeting apart', 'No keys of your own needed'].map((x) => <li key={x}><Check size={17} aria-hidden="true" />{x}</li>)}
+              {[`${t.hours} hours of speech to text, better with Hinglish`, `${t.questions.toLocaleString('en-IN')} AI requests`, `${t.bot} hours of notetaker for calls on your phone`, 'Tells the voices in a meeting apart'].map((x) => <li key={x}><Check size={17} aria-hidden="true" />{x}</li>)}
             </ul>
             <button className="btn yellow" disabled={!loggedOut && (!plan?.canBuy || busy || !!waiting)} onClick={() => (loggedOut ? openSettings() : void buy(t.id))}>{waiting?.id === t.id ? 'Waiting for the payment' : pro?.name === t.name ? `Add ${plan!.days} days` : loggedOut ? `Log in to get ${t.name}` : `Get ${t.name}`}</button>
           </section>

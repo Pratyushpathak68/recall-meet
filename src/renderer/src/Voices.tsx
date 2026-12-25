@@ -5,8 +5,8 @@ import type { MeetingView } from '../../shared/types'
 import { errorText, time } from './hooks'
 
 /** Who spoke and when: one lane for each person. A click on a lane plays from there. */
-export function Voices({ meeting: m, now, voicesOn, textOn, play, openSettings }: {
-  meeting: MeetingView; now: number; voicesOn: boolean; textOn: boolean; play?: (seconds: number) => void; openSettings: () => void
+export function Voices({ meeting: m, now, voicesOn, textOn, play, openSettings, openPlans }: {
+  meeting: MeetingView; now: number; voicesOn: boolean; textOn: boolean; play?: (seconds: number) => void; openSettings: () => void; openPlans: () => void
 }) {
   const [edit, setEdit] = useState<{ key: string; name: string } | null>(null)
   const [asking, setAsking] = useState(false)
@@ -76,8 +76,8 @@ export function Voices({ meeting: m, now, voicesOn, textOn, play, openSettings }
         <div className="notice tall">
           {!voicesOn || !textOn ? (
             <>
-              <p>{textOn ? 'This needs a free ElevenLabs key. Without one, you can choose the speaker of each line by hand.' : 'Turn on text in Settings first.'}</p>
-              <div className="actions"><button className="btn small" onClick={openSettings}>Open settings</button><button className="btn plain small" onClick={() => setAsking(false)}>Close</button></div>
+              <p>{textOn ? 'Telling voices apart comes with a paid plan. You can also choose the speaker of each line by hand, for free.' : 'Turn on text in Settings first.'}</p>
+              <div className="actions"><button className="btn small" onClick={textOn ? openPlans : openSettings}>{textOn ? 'See plans' : 'Open settings'}</button><button className="btn plain small" onClick={() => setAsking(false)}>Close</button></div>
             </>
           ) : (
             <>

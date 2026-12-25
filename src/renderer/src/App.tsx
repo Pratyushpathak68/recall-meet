@@ -155,7 +155,7 @@ export function App() {
         {live.error && <p className="error" role="alert">{live.error}</p>}
         {page === 'dashboard' && <Dashboard meetings={meetings} textOn={ready.text} needLogin={!!account?.available && !account.user} open={open} go={go} ask={(q) => { go('ask'); setFirstQuestion(q) }} record={() => setAsking(true)} addFile={() => setUploading(true)} addLink={phone ? (link, title, at) => setSending({ link, title, at }) : undefined} />}
         {page === 'meetings' && !meeting && <Meetings meetings={meetings} query={query} open={open} record={() => setAsking(true)} />}
-        {page === 'meetings' && meeting && <MeetingPage key={meeting.id} meeting={meeting} settings={settings} textOn={ready.text} signedIn={!!account?.user} at={openAt} open={open} back={() => setOpenId(null)} openSettings={() => go('settings')} managePrompts={() => go('prompts')} voicesOn={ready.voices} />}
+        {page === 'meetings' && meeting && <MeetingPage key={meeting.id} meeting={meeting} settings={settings} textOn={ready.text} signedIn={!!account?.user} at={openAt} open={open} back={() => setOpenId(null)} openSettings={() => go('settings')} managePrompts={() => go('prompts')} voicesOn={ready.voices} openPlans={() => go('plans')} />}
         {page === 'ask' && <AskPage first={firstQuestion} meetings={meetings} textOn={ready.text} open={open} />}
         {page === 'tasks' && <TasksPage meetings={meetings} open={open} />}
         {page === 'prompts' && <PromptsPage meetings={meetings} />}
