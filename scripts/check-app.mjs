@@ -73,6 +73,7 @@ try {
   const pill = await page((u) => u.includes('#pill'))
   await wait(800)
   await main.shot('1-welcome')
+  await main.click('Ask me each time')
   await main.click('I understand')
   await main.shot('2-empty')
 

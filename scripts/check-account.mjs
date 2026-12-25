@@ -111,6 +111,7 @@ try {
   const [a, b] = await Promise.all([connect(9345), connect(9346)])
   for (const w of [a, b]) {
     await w.see('I understand')
+    await w.click('Ask me each time')
     await w.click('I understand')
     await w.click('Settings')
     await w.see('New here')

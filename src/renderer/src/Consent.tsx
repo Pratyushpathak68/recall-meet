@@ -1,12 +1,14 @@
-import { Copy, Eye, Lock, Mic, Trash2, Users, Video } from 'lucide-react'
+import { Copy, Eye, Hand, Lock, Mic, Trash2, Users, Video, Zap } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { device, here } from './hooks'
 import mark from './assets/mark.png'
 import name from './assets/name.png'
 import { Wave } from './Wave'
 
-export function Welcome({ onAccept }: { onAccept: () => void }) {
+export function Welcome({ onAccept }: { onAccept: (auto: boolean) => void }) {
   const phone = here() === 'phone'
+  // Nothing is chosen for the user: recording by itself is also a promise that everyone agreed.
+  const [auto, setAuto] = useState<boolean | null>(phone ? false : null)
   const rules = [
     [Users, 'Ask everyone first', "Recording people without their agreement can be against the law and your company's rules."],
     [Eye, 'You always see it', phone ? 'The top of the app shows that it records, with a Stop button.' : 'A small box stays on screen while recording, with a Stop button.'],
@@ -26,7 +28,23 @@ export function Welcome({ onAccept }: { onAccept: () => void }) {
       <div className="welcome-text">
         <h2>Before you record</h2>
         <ul>{rules.map(([Icon, title, why]) => <li key={title}><span><Icon size={20} aria-hidden="true" /></span><div><b>{title}</b><p>{why}</p></div></li>)}</ul>
-        <button className="btn yellow" onClick={onAccept}>I understand, continue</button>
+        {!phone && <>
+          <h2 id="auto-title">When a Meet, Teams or Zoom call starts</h2>
+          <div className="kinds" role="radiogroup" aria-labelledby="auto-title">
+            <label className="kind">
+              <input type="radio" name="auto" checked={auto === true} onChange={() => setAuto(true)} />
+              <Zap size={20} aria-hidden="true" />
+              <span><b>Record by itself</b><small>Starts and stops with the call. I confirm that everyone in my meetings has agreed to this.</small></span>
+            </label>
+            <label className="kind">
+              <input type="radio" name="auto" checked={auto === false} onChange={() => setAuto(false)} />
+              <Hand size={20} aria-hidden="true" />
+              <span><b>Ask me each time</b><small>A small box appears. One click records.</small></span>
+            </label>
+          </div>
+          <p className="muted">RecallMeet then starts with the laptop and waits near the clock. You can change both in Settings.</p>
+        </>}
+        <button className="btn yellow" disabled={auto === null} onClick={() => onAccept(auto === true)}>I understand, continue</button>
       </div>
     </div>
   )

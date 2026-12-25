@@ -91,6 +91,7 @@ try {
   const w = await connect()
   if (find) {
     await w.see('I understand')
+    await w.click('Ask me each time')
     await w.click('I understand')
   } else await w.see('Dashboard')
   if (find) for (const [n, [title]] of MEETINGS.entries()) {

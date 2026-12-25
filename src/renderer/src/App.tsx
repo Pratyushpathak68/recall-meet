@@ -81,7 +81,7 @@ export function App() {
 
   if (!settings || !meetings) return <p className="loading">Opening your meetings...</p>
   const save = (patch: Partial<Settings>): void => void window.recall.saveSettings(patch).then(setSettings)
-  if (!settings.consentAccepted) return <Welcome onAccept={() => save({ consentAccepted: true })} />
+  if (!settings.consentAccepted) return <Welcome onAccept={(auto) => save({ consentAccepted: true, openAtLogin: true, ...(auto && { autoMode: 'auto', standingConsentAt: Date.now() }) })} />
 
   const go = (p: Page): void => {
     setPage(p)

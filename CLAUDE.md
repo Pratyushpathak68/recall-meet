@@ -57,6 +57,8 @@ a Record button. It is a hackathon project that should later earn money. The pho
 - **Google sign-in (2026-12-25):** passes with a stand-in for Google (laptop app and phone page). `.env` has the owner's own
   Google client (project recallmeet, return address `http://localhost:8787/api/google/done`). Android: written, never run.
 - **Razorpay:** still empty. All key files in the owner's Downloads are LIVE keys, so none was used. A test key is needed.
+- **Automatic recording (0.1.1):** the first screen asks "Record by itself" or "Ask me each time", and the app starts with Windows.
+  Nothing is preselected, because the first one is also the promise that everyone agreed. Checked with a page that has a Meet title, not a real call.
 - New look (2026-12-25): yellow hero, navy side bar, wide screens filled. The phone page uses the laptop layout above 820 px.
 - A recording that "stopped by itself" had `by: small box` in the consent log: someone pressed Stop there.
 - Smart App Control on the owner's laptop blocks unsigned programs, so our installer may be blocked too.

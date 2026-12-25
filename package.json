@@ -1,7 +1,7 @@
 {
   "name": "recall-meet",
   "productName": "RecallMeet",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Records meetings and videos on your laptop, transcribes them live and answers questions about them.",
   "author": "RecallMeet",
   "private": true,
@@ -15,6 +15,7 @@
     "test": "vitest run",
     "server": "node server/main.ts",
     "server:key": "node server/make-key.mjs",
+    "server:keys": "node server/copy-keys.mjs",
     "server:aws": "node server/make-aws.mjs",
     "server:pay": "node server/set-razorpay.mjs",
     "dist": "electron-vite build && electron-builder --win",

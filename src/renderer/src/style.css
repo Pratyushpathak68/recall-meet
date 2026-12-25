@@ -170,15 +170,17 @@ dialog h2 { font-size: 20px; margin-bottom: 14px; }
 .welcome .wave { height: clamp(80px, 16vh, 170px); }
 .welcome .wave i { max-width: 7px; background: #c3ccd5; }
 .welcome .wave .kept { background: var(--yellow); }
-.welcome-text { align-self: center; justify-self: center; width: 100%; max-width: 600px; padding: 40px clamp(24px, 4vw, 56px); }
+.welcome-text { align-self: center; justify-self: center; width: 100%; max-width: 600px; padding: 24px clamp(24px, 4vw, 56px); }
 .welcome h2 { font-size: 24px; font-weight: 500; letter-spacing: -0.02em; }
-.welcome ul { margin: 14px 0 28px; padding: 0; list-style: none; }
-.welcome li { display: grid; grid-template-columns: 22px 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+.welcome ul { margin: 8px 0 20px; padding: 0; list-style: none; }
+.welcome li { display: grid; grid-template-columns: 22px 1fr; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
 .welcome li:first-child { border-top: 0; }
 .welcome li > span { padding-top: 2px; color: var(--navy); }
 .welcome li b { color: var(--navy); font-weight: 600; }
 .welcome li p { margin: 2px 0 0; color: var(--muted); }
 .welcome-text .btn { width: 100%; min-height: 50px; }
+.welcome .kinds { margin: 14px 0 12px; }
+.welcome-text > .muted { margin: 0 0 20px; font-size: 14px; }
 
 .google { min-height: 46px; }
 .or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }

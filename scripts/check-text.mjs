@@ -108,6 +108,7 @@ try {
   const w = await connect()
   await w.send('DOM.enable')
   await w.see('I understand')
+  await w.click('Ask me each time')
   await w.click('I understand')
 
   if (real) {
