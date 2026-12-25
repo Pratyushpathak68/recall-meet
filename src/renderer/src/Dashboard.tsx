@@ -6,6 +6,7 @@ import { dayStart, duration, here, size } from './hooks'
 import { Waiting } from './Notetaker'
 import { Empty, MeetingTable } from './Meetings'
 import { TaskItem } from './Tasks'
+import { Wave } from './Wave'
 
 const DAYS = 14
 
@@ -37,6 +38,7 @@ export function Dashboard({ meetings, textOn, needLogin, open, go, ask, record, 
   return (
     <>
       <section className="hero">
+        <Wave />
         <h1>{hello}</h1>
         <p>What do you want to remember from your meetings?</p>
         <form className="ask" onSubmit={(e) => { e.preventDefault(); if (question.trim()) ask(question) }}>

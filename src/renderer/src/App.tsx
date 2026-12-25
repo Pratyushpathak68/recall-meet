@@ -1,12 +1,13 @@
-import { Bookmark, Circle, Crown, Ellipsis, LayoutDashboard, Link2, ListChecks, ListVideo, MessageCircleQuestion, Scale, Search, Settings as Gear, Square, Upload } from 'lucide-react'
+import { Bookmark, Circle, Crown, Download, Ellipsis, LayoutDashboard, Link2, ListChecks, ListVideo, MessageCircleQuestion, Scale, Search, Settings as Gear, Square, Upload } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import mark from './assets/mark-light.png'
-import name from './assets/name-light.png'
+import mark from './assets/mark.png'
+import name from './assets/name.png'
 import type { Account, KeyFrom, MeetingRow, Plan, Settings } from '../../shared/types'
 import { AskPage } from './Ask'
 import { ConsentDialog, Welcome } from './Consent'
 import { Dashboard } from './Dashboard'
 import { DecisionsPage } from './Decisions'
+import { DownloadPage } from './DownloadPage'
 import { clock, useElapsed, useLive, useSmall } from './hooks'
 import { MeetingPage, Meetings } from './Meetings'
 import { TasksPage } from './Tasks'
@@ -17,7 +18,7 @@ import { PlansPage } from './PlansPage'
 import { PromptsPage } from './PromptsPage'
 import { SettingsPage } from './SettingsPage'
 
-type Page = 'dashboard' | 'meetings' | 'ask' | 'tasks' | 'decisions' | 'prompts' | 'plans' | 'settings'
+type Page = 'dashboard' | 'meetings' | 'ask' | 'tasks' | 'decisions' | 'prompts' | 'plans' | 'download' | 'settings'
 const NAV = [
   ['dashboard', 'Dashboard', LayoutDashboard],
   ['meetings', 'Meetings', ListVideo],
@@ -26,6 +27,7 @@ const NAV = [
   ['decisions', 'Decisions', Scale],
   ['prompts', 'My prompts', Bookmark],
   ['plans', 'Plans', Crown],
+  ['download', 'Get the app', Download],
   ['settings', 'Settings', Gear]
 ] as const
 
@@ -94,8 +96,10 @@ export function App() {
   }
   const meeting = meetings.find((m) => m.id === openId)
   const phone = !!window.recall.phone
-  const first = small ? NAV.slice(0, 4) : NAV
-  const rest = NAV.slice(4)
+  const site = window.recall.phone?.site
+  const nav = NAV.filter(([id]) => id !== 'download' || site)
+  const first = small ? nav.slice(0, 4) : nav
+  const rest = nav.slice(4)
   return (
     <div className="app" data-page={meeting ? 'meeting' : page}>
       <aside>
@@ -156,7 +160,8 @@ export function App() {
         {page === 'tasks' && <TasksPage meetings={meetings} open={open} />}
         {page === 'prompts' && <PromptsPage meetings={meetings} />}
         {page === 'decisions' && <DecisionsPage meetings={meetings} textOn={ready.text} open={open} />}
-        {page === 'plans' && <PlansPage account={account} plan={plan} settings={settings} save={save} openSettings={() => go('settings')} />}
+        {page === 'plans' && <PlansPage account={account} plan={plan} settings={settings} save={save} openSettings={() => go('settings')} getApp={site && (() => go('download'))} />}
+        {page === 'download' && site && <DownloadPage installer={site.installer} />}
         {page === 'settings' && <SettingsPage settings={settings} save={save} setKeep={(days) => void window.recall.setKeepSound(days).then(setSettings)} keyFrom={keyFrom} voiceKey={voiceKey} keyChanged={refresh} account={account} />}
       </main>
       {dropping && <div className="drop"><p><Upload size={30} aria-hidden="true" />Drop the audio or video file here</p></div>}

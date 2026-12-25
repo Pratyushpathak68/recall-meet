@@ -1,8 +1,9 @@
 import { Copy, Eye, Lock, Mic, Trash2, Users, Video } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { here } from './hooks'
-import mark from './assets/mark-light.png'
-import name from './assets/name-light.png'
+import mark from './assets/mark.png'
+import name from './assets/name.png'
+import { Wave } from './Wave'
 
 export function Welcome({ onAccept }: { onAccept: () => void }) {
   const phone = here() === 'phone'
@@ -20,6 +21,7 @@ export function Welcome({ onAccept }: { onAccept: () => void }) {
           <h1>Remember every meeting</h1>
           <p>RecallMeet records your meetings, classes and videos, so you can go back to what was really said.</p>
         </div>
+        <Wave />
       </div>
       <div className="welcome-text">
         <h2>Before you record</h2>

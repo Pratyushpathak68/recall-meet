@@ -8,7 +8,7 @@ const day = (t: number): string => new Date(t).toLocaleDateString('en-IN', { day
 const rupees = (paise: number): string => `₹${(paise / 100).toLocaleString('en-IN')}`
 const FREE = ['Records calls, videos and files', 'Text, decisions, tasks and questions', `Up to ${FREE_DAY.seconds / 60} minutes of speech and ${FREE_DAY.requests} AI requests a day, shared limits`, 'Recordings are saved encrypted on your device']
 
-export function PlansPage({ account, plan, settings: s, save, openSettings }: { account: Account | null; plan: Plan | null; settings: Settings; save: (p: Partial<Settings>) => void; openSettings: () => void }) {
+export function PlansPage({ account, plan, settings: s, save, openSettings, getApp }: { account: Account | null; plan: Plan | null; settings: Settings; save: (p: Partial<Settings>) => void; openSettings: () => void; /** Only on the website. */ getApp?: () => void }) {
   const [waiting, setWaiting] = useState<{ id: string; before: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -38,7 +38,8 @@ export function PlansPage({ account, plan, settings: s, save, openSettings }: { 
   }
   const pro = plan?.pro
   const loggedOut = !!account?.available && !account.user
-  const phone = here() === 'phone'
+  // The phone app may not sell plans. The website may.
+  const phone = here() === 'phone' && !getApp
   return (
     <>
       <h1>Plans</h1>
@@ -49,6 +50,7 @@ export function PlansPage({ account, plan, settings: s, save, openSettings }: { 
             <label>Speech left: {(pro.secondsLeft / 3600).toFixed(1)} of {Math.round(pro.seconds / 3600)} hours <progress max={pro.seconds} value={pro.secondsLeft} /></label>
             <label>AI requests left: {pro.requestsLeft} of {pro.requests} <progress max={pro.requests} value={pro.requestsLeft} /></label>
           </div>
+          {getApp && <p className="notice">Your plan also works in the Windows app, with the same login. <button className="btn plain small" onClick={getApp}>Get the app</button></p>}
           <label className="check">
             <input type="checkbox" checked={s.usePro} onChange={(e) => save({ usePro: e.target.checked })} />
             <span><b>Use {pro.name} for speech and AI</b><small>Sound and text then go through our server to {plan.services.join(' and ')}. Our server does not keep the sound. ElevenLabs may keep it for a time. "Copy message" names these services, so people in your meetings know.</small></span>

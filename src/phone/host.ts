@@ -17,7 +17,7 @@ import { Sync, type SavedLogin } from '../main/sync'
 import { Transcriber } from '../main/transcriber'
 import { ElevenLabs, Voices } from '../main/voices'
 import type { BotView, CalendarEvent } from '../shared/links'
-import type { Api, LiveState } from '../shared/types'
+import type { Api, LiveState, PhoneApi } from '../shared/types'
 import { startMic, stopMic } from './capture'
 import { confirmBox } from './confirm'
 import { disk } from './disk'
@@ -45,7 +45,7 @@ class Secret<T> {
 const keyBox = (s: Secret<string>) => ({ get: () => s.get(), from: () => (s.get() ? ('saved' as const) : ('none' as const)), save: (k: string) => s.set(k), remove: () => s.set(null) })
 
 /** Runs the same code as the laptop's main process, inside the phone app. Gives what the screens call. */
-export function phoneApi(secret: Uint8Array, urls: { server: string | null; groq?: string; elevenlabs?: string }): Api {
+export function phoneApi(secret: Uint8Array, urls: { server: string | null; groq?: string; elevenlabs?: string }, site?: PhoneApi['site']): Api {
   const safe = new Safe(Buffer.from(secret) as unknown as globalThis.Buffer)
   const settings = new SettingsFile('settings.json')
   const store = new Store('meetings', safe)
@@ -260,7 +260,21 @@ export function phoneApi(secret: Uint8Array, urls: { server: string | null; groq
       // Android opens this in the browser, because it is not our own address.
       location.href = url.href
     },
-    buyPlan: notHere,
+    buyPlan: !site ? notHere : async (plan: string) => {
+      // Opened before the server answers, or the browser would block it as a pop-up.
+      const tab = window.open('', '_blank')
+      if (!tab) throw new Error('Your browser blocked the payment page. Allow pop-ups for this site and try again.')
+      try {
+        const url = new URL(String((await sync.request('POST', '/api/buy', { plan })).url))
+        // Only Razorpay's own pages, whatever the server says.
+        if (url.protocol !== 'https:' || !/^(rzp\.io|([\w-]+\.)?razorpay\.com)$/.test(url.hostname)) throw new Error('The payment page looks wrong, so it was not opened.')
+        tab.opener = null
+        tab.location.href = url.href
+      } catch (e) {
+        tab.close()
+        throw e
+      }
+    },
     saveBackup: notHere,
     restoreBackup: notHere,
     setKeepSound: async (days: number) => {
@@ -327,6 +341,7 @@ export function phoneApi(secret: Uint8Array, urls: { server: string | null; groq
     onMeetings: (cb) => (onMeetings.add(cb), () => void onMeetings.delete(cb)),
     onAskConsent: () => () => {},
     phone: {
+      site,
       soundUrl: async (id, kind) => {
         const path = kind === 'webm' ? store.smallPath(id) : store.audioPath(id)
         await store.bring(path)

@@ -319,6 +319,8 @@ export interface LiveState {
 
 /** Only on a phone. */
 export interface PhoneApi {
+  /** Only on the website, which has the same screens. `installer`: where the Windows app is, once it is online. */
+  site?: { installer: string | null }
   /** An address the player can use. */
   soundUrl(id: string, kind: 'wav' | 'webm'): Promise<string>
   /** Something was shared to the app from another one. */

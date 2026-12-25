@@ -5,8 +5,8 @@ Not tried on AWS yet. Limits of Lightsail on request time and size are not docum
 
 ## 1. Pack it
 Push to `master`. GitHub (Actions > server) packs the server, starts it once and uploads
-`ghcr.io/pratyushpathak68/recall-meet-server:latest`. No keys are inside.
-Then once: GitHub > your profile > Packages > recall-meet-server > Package settings > Change visibility > Public.
+`ghcr.io/pratyushpathak68/recall-meet:latest`. No keys are inside.
+Then once: GitHub > your profile > Packages > recall-meet > Package settings > Change visibility > Public.
 
 ## 2. Make the service
 Lightsail > Containers > Create container service. Region Mumbai, power **Micro** (1 GB, $10 a month), scale 1.

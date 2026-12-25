@@ -1,0 +1,10 @@
+{
+  "name": "RecallMeet",
+  "short_name": "RecallMeet",
+  "description": "Remember every meeting",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F5F5F5",
+  "theme_color": "#0A2540",
+  "icons": [{ "src": "./icon.png", "sizes": "256x256", "type": "image/png" }]
+}

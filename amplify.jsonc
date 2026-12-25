@@ -3,7 +3,7 @@
   "name": "recall-meet",
   "deploy": {
     "install": "npm ci",
-    "build": "npx vite build -c phone.vite.config.ts",
+    "build": "npx vite build -c phone.vite.config.ts --mode site",
     "output_directory": "out-phone"
   }
 }
