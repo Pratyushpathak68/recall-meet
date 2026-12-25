@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>RecallMeet, one minute</title>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+@font-face { font-family: 'Recall Serif'; src: url('assets/fonts/serif.woff2') format('woff2'); }
+@font-face { font-family: 'Recall Sans'; src: url('assets/fonts/sans.woff2') format('woff2'); font-weight: 400 700; }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1920px; height: 1080px; overflow: hidden; background: #0a2540; }
+#root { position: absolute; inset: 0; overflow: hidden; font-family: 'Recall Sans'; color: #fff; }
+.scene { position: absolute; inset: 0; }
+.shot { opacity: 0; }
+.navy { background: linear-gradient(165deg, #0a2540 40%, #1a3a5c); }
+.light { background: #f5f5f5; color: #0a2540; }
+.big { font-family: 'Recall Serif'; font-size: 128px; line-height: 1.08; letter-spacing: -1px; }
+#hook-q { position: absolute; left: 150px; top: 170px; width: 1300px; }
+.msg { position: absolute; padding: 26px 38px; border-radius: 30px; font-size: 46px; font-weight: 550; }
+#m1 { left: 150px; top: 610px; background: #1a3a5c; border-bottom-left-radius: 6px; }
+#m2 { left: 830px; top: 690px; background: #f9c642; color: #0a2540; border-bottom-right-radius: 6px; }
+#m3 { left: 330px; top: 800px; background: #1a3a5c; border-bottom-left-radius: 6px; }
+.lock { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 44px; }
+.lock img:first-child { height: 190px; } .lock img:last-child { height: 96px; }
+.under { position: absolute; left: 0; right: 0; text-align: center; font-size: 50px; color: #dbe5ef; }
+.title { position: absolute; left: 150px; top: 70px; font-family: 'Recall Serif'; font-size: 84px; line-height: 1.1; color: #0a2540; }
+.window { position: absolute; left: 150px; top: 200px; width: 1620px; height: 800px; overflow: hidden; border-radius: 18px; border: 2px solid #d5dce4; background: #fff; }
+.window .cam { position: absolute; left: 0; top: 0; width: 1620px; height: 911px; transform-origin: 0 0; }
+.window video, .window img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.yellow { background: #f9c642; color: #0a2540; }
+#sum { position: absolute; left: 150px; top: 150px; font-family: 'Recall Serif'; font-size: 330px; line-height: 1; letter-spacing: -6px; }
+#words { position: absolute; left: 160px; top: 540px; font-size: 58px; font-weight: 550; }
+#by { position: absolute; left: 160px; top: 640px; font-size: 40px; }
+.track { position: absolute; left: 160px; width: 1600px; height: 62px; border-radius: 8px; background: #0a254016; }
+.track i { position: absolute; top: 0; bottom: 0; border-radius: 8px; background: #0a254044; } .track i.hit { background: #0a2540; }
+#head { position: absolute; left: 160px; top: 760px; width: 6px; height: 170px; background: #b3261e; }
+#foot { position: absolute; left: 0; right: 0; bottom: 90px; text-align: center; font-size: 34px; color: #c9d6e4; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="48" data-width="1920" data-height="1080">
+<div id="hook" class="clip scene navy" data-start="0" data-duration="5.7" data-track-index="1">
+  <div id="hook-q" class="big">What was the final budget again?</div>
+  <div id="m1" class="msg">60 hazaar tha na?</div><div id="m2" class="msg">Nahi, shayad 75</div><div id="m3" class="msg">Launch 14 March ko hai?</div>
+</div>
+<div id="name" class="clip scene navy" data-start="5.7" data-duration="4.3" data-track-index="1">
+  <div class="lock" id="lock" style="top:370px"><img src="assets/mark-light.png" alt=""><img src="assets/name-light.png" alt="RecallMeet"></div>
+  <div class="under" id="tag" style="top:640px">Ask your meetings what was decided</div>
+</div>
+<div id="text" class="scene light shot"><div class="title" id="text-t">Your call becomes text</div><div class="window" data-layout-allow-overflow><div class="cam" id="text-cam"><video id="text-v" class="clip" muted playsinline src="assets/demo.mp4" data-start="10" data-duration="4.8" data-media-start="4.09" data-playback-rate="1.438" data-track-index="2"></video></div></div></div>
+<div id="voices" class="scene light shot"><div class="title" id="voices-t">It knows who spoke when</div><div class="window" data-layout-allow-overflow><div class="cam" id="voices-cam"><video id="voices-v" class="clip" muted playsinline src="assets/demo.mp4" data-start="14.8" data-duration="4" data-media-start="18.46" data-playback-rate="2.027" data-track-index="2"></video></div></div></div>
+<div id="decide" class="scene light shot"><div class="title" id="decide-t">What was decided, and what is still open</div><div class="window" data-layout-allow-overflow><div class="cam" id="decide-cam"><video id="decide-v" class="clip" muted playsinline src="assets/demo.mp4" data-start="18.8" data-duration="4.3" data-media-start="27.78" data-playback-rate="0.837" data-track-index="2"></video></div></div></div>
+<div id="brief" class="scene light shot"><div class="title" id="brief-t">The whole meeting in a few lines</div><div class="window" data-layout-allow-overflow><div class="cam" id="brief-cam"><video id="brief-v" class="clip" muted playsinline src="assets/demo.mp4" data-start="23.1" data-duration="3.7" data-media-start="36.63" data-playback-rate="1.224" data-track-index="2"></video></div></div></div>
+<div id="ask" class="scene light shot"><div class="title" id="ask-t">Ask it anything</div><div class="window" data-layout-allow-overflow><div class="cam" id="ask-cam"><video id="ask-v" class="clip" muted playsinline src="assets/demo.mp4" data-start="26.8" data-duration="2.9" data-media-start="41.56" data-playback-rate="0.962" data-track-index="2"></video></div></div></div>
+<div id="proof" class="scene light shot"><div class="title" id="proof-t">Every answer plays its proof</div><div class="window" data-layout-allow-overflow><div class="cam" id="proof-cam"><video id="proof-v" class="clip" muted playsinline src="assets/demo.mp4" data-start="34.6" data-duration="4.2" data-media-start="46.78" data-playback-rate="0.905" data-track-index="2"></video></div></div></div>
+<div id="pay" class="clip scene yellow" data-start="29.7" data-duration="4.9" data-track-index="1">
+  <div id="sum">₹75,000</div><div id="words">“Budget 75 hazaar rupaye final hai, usse zyada nahi milega.”</div><div id="by">Rohan, at 00:31</div>
+  <div class="track" style="top:770px"><i class="" style="left:0%;width:9%"></i><i class="" style="left:21%;width:8%"></i><i class="" style="left:40%;width:7%"></i><i class="hit" style="left:55%;width:14%"></i><i class="" style="left:80%;width:8%"></i></div><div class="track" style="top:856px"><i class="" style="left:10%;width:10%"></i><i class="" style="left:30%;width:9%"></i><i class="" style="left:48%;width:6%"></i><i class="" style="left:70%;width:9%"></i><i class="" style="left:89%;width:10%"></i></div>
+  <div id="head"></div>
+</div>
+<div id="consent" class="clip scene light" data-start="38.8" data-duration="3.9" data-track-index="1"><div class="title" id="consent-t">It records only after everyone says yes</div><div class="window" data-layout-allow-overflow><div class="cam" id="consent-cam"><img src="assets/consent.png" alt=""></div></div></div>
+<div id="end" class="clip scene navy" data-start="42.7" data-duration="5.3" data-track-index="1">
+  <div class="lock" id="end-lock" style="top:330px"><img src="assets/mark-light.png" alt=""><img src="assets/name-light.png" alt="RecallMeet"></div>
+  <div class="under" id="end-tag" style="top:600px">Free test version for Windows</div>
+  <div id="foot">Example meeting: invented, with computer voices. Everything else is the real app.</div>
+</div>
+<audio id="n0" src="assets/n0.wav" data-start="0.3" data-duration="4.49" data-track-index="5" data-volume="1"></audio>
+<audio id="n1" src="assets/n1.wav" data-start="5.75" data-duration="4.56" data-track-index="5" data-volume="1"></audio>
+<audio id="n2" src="assets/n2.wav" data-start="10.45" data-duration="4.74" data-track-index="5" data-volume="1"></audio>
+<audio id="n3" src="assets/n3.wav" data-start="15.35" data-duration="2.9" data-track-index="5" data-volume="1"></audio>
+<audio id="n4" src="assets/n4.wav" data-start="19" data-duration="3.2" data-track-index="5" data-volume="1"></audio>
+<audio id="n5" src="assets/n5.wav" data-start="23.3" data-duration="2.53" data-track-index="5" data-volume="1"></audio>
+<audio id="n6" src="assets/n6.wav" data-start="27" data-duration="1.91" data-track-index="5" data-volume="1"></audio>
+<audio id="n7" src="assets/n7.wav" data-start="34.8" data-duration="4.01" data-track-index="5" data-volume="1"></audio>
+<audio id="n8" src="assets/n8.wav" data-start="39.2" data-duration="2.96" data-track-index="5" data-volume="1"></audio>
+<audio id="n9" src="assets/n9.wav" data-start="43" data-duration="2.25" data-track-index="5" data-volume="1"></audio>
+<audio id="moment" src="assets/moment.wav" data-start="29.9" data-duration="4.6" data-track-index="5" data-volume="1"></audio>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true })
+const show = (id, at) => tl.fromTo(id, { opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.2, ease: 'power2.out' }, at)
+const pop = (id, at) => tl.fromTo(id, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.35, ease: 'back.out(1.4)' }, at)
+tl.fromTo('#hook-q', { filter: 'blur(5px)', opacity: 0.4 }, { filter: 'blur(0px)', opacity: 1, duration: 0.25 }, 0)
+pop('#m1', 1.5); pop('#m2', 2.4); pop('#m3', 3.4)
+tl.to('#hook-q, .msg', { opacity: 0, filter: 'blur(14px)', duration: 0.3, ease: 'power2.in' }, 5.35)
+tl.fromTo('#lock', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.6, ease: 'power3.out' }, 5.8)
+show('#tag', 7.3)
+tl.set('#text', { opacity: 1 }, 10); tl.set('#text', { opacity: 0 }, 14.80); show('#text-t', 10.05); tl.fromTo('#text-cam', {scale:1,xPercent:0,yPercent:0}, {scale:1.5,xPercent:-11,yPercent:-44,duration:0.7,ease:'power2.inOut'}, 12.70)
+gsap.set('#text-cam', {scale:1,xPercent:0,yPercent:0})
+tl.set('#voices', { opacity: 1 }, 14.8); tl.set('#voices', { opacity: 0 }, 18.80); show('#voices-t', 14.850000000000001); tl.fromTo('#voices-cam', {scale:1.75,xPercent:-18,yPercent:-28.5}, {scale:1.75,xPercent:-18,yPercent:-28.5,duration:0.01,ease:'power2.inOut'}, 15.70)
+gsap.set('#voices-cam', {scale:1.75,xPercent:-18,yPercent:-28.5})
+tl.set('#decide', { opacity: 1 }, 18.8); tl.set('#decide', { opacity: 0 }, 23.10); show('#decide-t', 18.85); tl.fromTo('#decide-cam', {scale:1.55,xPercent:-55.00000000000001,yPercent:-34.1}, {scale:1.55,xPercent:-55.00000000000001,yPercent:-34.1,duration:0.01,ease:'power2.inOut'}, 19.70)
+gsap.set('#decide-cam', {scale:1.55,xPercent:-55.00000000000001,yPercent:-34.1})
+tl.set('#brief', { opacity: 1 }, 23.1); tl.set('#brief', { opacity: 0 }, 26.80); show('#brief-t', 23.150000000000002); tl.fromTo('#brief-cam', {scale:1,xPercent:0,yPercent:0}, {scale:1.6,xPercent:-60.00000000000001,yPercent:-46.800000000000004,duration:0.7,ease:'power2.inOut'}, 24.00)
+gsap.set('#brief-cam', {scale:1,xPercent:0,yPercent:0})
+tl.set('#ask', { opacity: 1 }, 26.8); tl.set('#ask', { opacity: 0 }, 29.70); show('#ask-t', 26.85); tl.fromTo('#ask-cam', {scale:1.6,xPercent:-60.00000000000001,yPercent:-36.00000000000001}, {scale:1.6,xPercent:-60.00000000000001,yPercent:-36.00000000000001,duration:0.01,ease:'power2.inOut'}, 27.70)
+gsap.set('#ask-cam', {scale:1.6,xPercent:-60.00000000000001,yPercent:-36.00000000000001})
+tl.set('#proof', { opacity: 1 }, 34.6); tl.set('#proof', { opacity: 0 }, 38.80); show('#proof-t', 34.65); tl.fromTo('#proof-cam', {scale:1.5,xPercent:-50,yPercent:-31}, {scale:1,xPercent:0,yPercent:0,duration:0.7,ease:'power2.inOut'}, 37.20)
+gsap.set('#proof-cam', {scale:1.5,xPercent:-50,yPercent:-31})
+tl.fromTo('#pay', { clipPath: 'circle(0% at 85% 45%)' }, { clipPath: 'circle(130% at 85% 45%)', duration: 0.45, ease: 'power2.inOut' }, 29.7)
+tl.fromTo('#sum', { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.5, ease: 'expo.out' }, 30.0)
+show('#words', 30.5); show('#by', 30.9)
+tl.fromTo('#head', { x: 880 }, { x: 1104, duration: 4.4, ease: 'none' }, 29.9)
+show('#consent-t', 38.85)
+gsap.set('#consent-cam', {scale:1,xPercent:0,yPercent:0})
+tl.fromTo('#consent-cam', {scale:1,xPercent:0,yPercent:0}, {scale:1.5,xPercent:-25,yPercent:-25,duration:0.7,ease:'power2.inOut'}, 39.6)
+tl.fromTo('#end-lock', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.6, ease: 'power3.out' }, 42.8)
+show('#end-tag', 43.6); show('#foot', 44.4)
+window.__timelines = window.__timelines || {}
+window.__timelines['main'] = tl
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">RecallMeet</string>
+    <string name="title_activity_main">RecallMeet</string>
+    <string name="package_name">app.recallmeet.phone</string>
+    <string name="custom_url_scheme">app.recallmeet.phone</string>
+</resources>

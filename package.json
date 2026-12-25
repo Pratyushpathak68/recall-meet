@@ -1,0 +1,89 @@
+{
+  "name": "recall-meet",
+  "productName": "RecallMeet",
+  "version": "0.1.0",
+  "description": "Records meetings and videos on your laptop, transcribes them live and answers questions about them.",
+  "author": "RecallMeet",
+  "private": true,
+  "type": "module",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "server": "node server/main.ts",
+    "server:key": "node server/make-key.mjs",
+    "server:pay": "node server/set-razorpay.mjs",
+    "dist": "electron-vite build && electron-builder --win",
+    "phone": "vite -c phone.vite.config.ts --port 5199",
+    "phone:build": "vite build -c phone.vite.config.ts && cap sync android"
+  },
+  "build": {
+    "appId": "app.recallmeet.desktop",
+    "files": [
+      "out/**"
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "resources/icon.png",
+      "artifactName": "RecallMeet-${version}.${ext}"
+    },
+    "nsis": {
+      "artifactName": "RecallMeet-Setup-${version}.exe",
+      "script": "resources/installer.nsi",
+      "installerLanguages": [
+        "en_US"
+      ]
+    }
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@noble/ciphers": "^2.5.0",
+    "@noble/hashes": "^2.5.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "buffer": "^6.0.3",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "ical.js": "^2.2.1",
+    "lucide-react": "^1.96.0",
+    "mediabunny": "^1.66.8",
+    "mongodb": "^8.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

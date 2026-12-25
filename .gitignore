@@ -1,0 +1,8 @@
+node_modules/
+out/
+release/
+.env
+*.log
+video/assets/demo.mp4
+video/.hyperframes/
+out-phone/

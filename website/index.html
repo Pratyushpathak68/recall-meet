@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RecallMeet: ask your meetings what was decided</title>
+<meta name="description" content="A Windows app that records your calls with everyone's agreement, turns them into text and answers questions with the exact words that were said.">
+<link rel="icon" href="assets/icon.png">
+<style>
+@font-face { font-family: 'Recall Serif'; src: url(assets/serif.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Recall Sans'; src: url(assets/sans.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
+:root { --navy: #0a2540; --blue: #1a3a5c; --yellow: #f9c642; --white: #fff; --bg: #f5f5f5; --text: #333; --line: #d5dce4; --soft: #c9d6e4; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--white); color: var(--text); font: 17px/1.6 'Recall Sans', 'Nirmala UI', 'Segoe UI', sans-serif; }
+h1, h2 { font-family: 'Recall Serif', Georgia, serif; font-weight: 400; color: var(--navy); line-height: 1.12; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(40px, 5.4vw, 74px); color: var(--white); letter-spacing: -0.01em; }
+h2 { font-size: clamp(30px, 3.4vw, 44px); }
+h3 { font-size: 18px; color: var(--navy); margin: 0 0 4px; }
+p { margin: 0; max-width: 66ch; }
+a { color: var(--blue); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; border-radius: 4px; }
+.wrap { width: min(1180px, 100% - 48px); margin-inline: auto; }
+.top { background: linear-gradient(165deg, var(--navy) 35%, var(--blue)); color: var(--white); padding-bottom: 72px; }
+nav { display: flex; align-items: center; gap: 28px; padding: 22px 0; }
+nav a { color: var(--soft); text-decoration: none; padding: 10px 0; }
+nav a:hover { color: var(--white); text-decoration: underline; }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.brand img:first-child { height: 40px; } .brand img:last-child { height: 20px; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 56px; align-items: center; padding-top: 44px; }
+.hero > div > p { margin: 22px 0 30px; font-size: 19px; color: #dbe5ef; max-width: 46ch; }
+.get { display: inline-flex; align-items: center; min-height: 54px; padding: 0 26px; border-radius: 8px; background: var(--yellow); color: var(--navy); font-weight: 650; font-size: 18px; text-decoration: none; }
+.get:hover { background: #ffd566; }
+.hero .fine { margin: 14px 0 0; font-size: 15px; color: var(--soft); }
+
+/* The example: ask, and hear the moment that proves the answer. */
+.try { border-radius: 14px; background: var(--white); color: var(--text); padding: 24px 26px 22px; box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.55); }
+.try h2 { font: 600 17px/1.4 'Recall Sans', 'Segoe UI', sans-serif; }
+.asks { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+.asks button { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--blue); border-radius: 22px; background: none; font: inherit; font-size: 16px; font-weight: 550; color: var(--navy); cursor: pointer; }
+.asks button:hover { background: #e9eef4; }
+.asks button[aria-pressed='true'] { background: var(--navy); color: var(--white); border-color: var(--navy); }
+.answer { min-height: 118px; border-left: 4px solid var(--yellow); padding: 2px 0 2px 16px; }
+.answer b { display: block; font-family: 'Recall Serif', Georgia, serif; font-weight: 400; font-size: 29px; line-height: 1.2; color: var(--navy); }
+.answer q { display: block; margin-top: 8px; font-size: 16px; }
+.answer small { color: #5c6670; font-size: 14.5px; }
+.lanes { margin: 18px 0 12px; }
+.row { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; color: var(--navy); }
+.lane { position: relative; height: 22px; margin: 4px 0; border-radius: 4px; background: var(--bg); overflow: hidden; }
+.lane i { position: absolute; top: 0; bottom: 0; border-radius: 3px; opacity: 0.32; transition: opacity 0.25s; }
+.lane i.on { opacity: 1; }
+.S1 i { background: var(--navy); } .S2 i { background: #dba51d; }
+.lane b { position: absolute; top: 0; bottom: 0; width: 2px; background: #b3261e; display: none; }
+.play { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14.5px; color: #5c6670; }
+.play button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 7px; background: var(--navy); color: var(--white); font: inherit; font-size: 15.5px; font-weight: 600; cursor: pointer; }
+
+section { padding: 92px 0 0; }
+.shot { margin: 34px 0 0; }
+.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+.shot figcaption { margin-top: 10px; font-size: 15px; color: #5c6670; }
+.lead { margin-top: 14px; font-size: 19px; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 36px 0 0; padding: 0; list-style: none; counter-reset: s; }
+.steps li { counter-increment: s; padding: 20px 32px 0 0; border-top: 3px solid var(--navy); }
+.steps li::before { content: counter(s); font: 34px/1 'Recall Serif', Georgia, serif; color: var(--navy); display: block; margin-bottom: 12px; }
+.data { background: var(--bg); margin-top: 92px; padding: 80px 0; }
+table { width: 100%; border-collapse: collapse; margin-top: 30px; }
+th, td { text-align: left; vertical-align: top; padding: 18px 24px 18px 0; border-top: 1px solid var(--line); }
+th { width: 24%; color: var(--navy); }
+.warn { margin-top: 28px; padding: 18px 22px; border-radius: 8px; background: #fdf1cd; color: var(--navy); max-width: 78ch; }
+.install { display: grid; grid-template-columns: 1fr 1.25fr; gap: 64px; }
+.install ol { margin: 0; padding-left: 22px; } .install li { margin-bottom: 14px; padding-left: 6px; }
+.install .get { margin-top: 26px; }
+details { border-top: 1px solid var(--line); padding: 16px 0; } details:last-child { border-bottom: 1px solid var(--line); }
+summary { cursor: pointer; font-weight: 600; color: var(--navy); min-height: 28px; }
+details p { margin-top: 8px; }
+code { font: 14px/1.5 Consolas, monospace; overflow-wrap: anywhere; }
+footer { margin-top: 92px; padding: 30px 0; background: var(--navy); color: var(--soft); font-size: 15px; }
+@media (max-width: 960px) {
+  .hero, .install { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .steps { grid-template-columns: 1fr; gap: 28px; }
+  section { padding-top: 68px; }
+}
+@media (max-width: 620px) {
+  nav a:not(.brand) { display: none; }
+  .wrap { width: calc(100% - 32px); }
+  .try { padding: 20px 18px; }
+  th, td { display: block; width: auto; padding: 14px 0 0; border-top: 0; } tr { display: block; border-top: 1px solid var(--line); padding-bottom: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="wrap">
+    <nav aria-label="Main">
+      <a class="brand" href="#"><img src="assets/mark-light.png" alt=""><img src="assets/name-light.png" alt="RecallMeet"></a>
+      <a href="#how">How it works</a><a href="#data">Where your data goes</a><a href="#install">Install</a>
+    </nav>
+    <header class="hero">
+      <div>
+        <h1>Ask your meetings what was decided</h1>
+        <p>RecallMeet records your calls with everyone's agreement, writes down who said what in English, Hindi or Hinglish, and answers with the exact words.</p>
+        <a class="get" href="{{SETUP}}">Download for Windows</a>
+        <p class="fine">Free test version {{VERSION}}, {{SIZE}}. Needs a free Groq key.</p>
+      </div>
+      <div class="try" id="try">
+        <h2>Try it: a one-minute meeting about a website launch</h2>
+        <div class="asks">
+          <button data-answer="Launch date set to 21 March">When do we launch?</button>
+          <button data-answer="Budget fixed at 75,000 rupees">Budget kitna hai?</button>
+          <button data-answer="Hosting company not decided yet">Who hosts it?</button>
+        </div>
+        <div class="answer" aria-live="polite"><b></b><q></q><small></small></div>
+        <div class="lanes" aria-hidden="true"><div class="row S1">Rohan<div class="lane"></div></div><div class="row S2">Priya<div class="lane"></div></div></div>
+        <div class="play"><button id="play">Hear that moment</button><span>Invented meeting, computer voices. The text is what the app wrote.</span></div>
+        <audio id="sound"></audio>
+      </div>
+    </header>
+  </div>
+</div>
+
+<main>
+<section class="wrap" id="how">
+  <h2>From a call to an answer</h2>
+  <ol class="steps">
+    <li><h3>Join your call as usual</h3><p>RecallMeet notices a Meet, Teams or Zoom call and offers to record. No bot joins. You can also add a video or a sound file.</p></li>
+    <li><h3>Ask everyone first</h3><p>It gives you a message for the chat and starts only after you confirm that everyone agreed. If someone objects, one button stops and deletes the recording.</p></li>
+    <li><h3>Ask it anything later</h3><p>Press Brief, Action items or Decisions, write your own question, or save your own prompt as a button. Each answer shows where it was said.</p></li>
+  </ol>
+  <figure class="shot"><img src="assets/app.webp" width="1920" height="1080" loading="lazy" alt="A meeting in RecallMeet: on the left the player, the lanes of the two speakers and the transcript; on the right a question about the budget with its answer and the line that proves it."><figcaption>The same example meeting in the app.</figcaption></figure>
+</section>
+
+<div class="data" id="data"><div class="wrap">
+  <h2>Where your data goes</h2>
+  <table>
+    <tr><th scope="row">Your laptop</th><td>Recordings, transcripts, answers and your keys stay here. They are saved encrypted. Old sound can be deleted by itself.</td></tr>
+    <tr><th scope="row">Groq</th><td>Gets the sound to turn it into text, and the text to answer you. This uses your own free key, and only after you add it.</td></tr>
+    <tr><th scope="row">ElevenLabs</th><td>Optional. Tells the voices of a meeting apart. The sound is sent only when you press the button for that meeting. On its free plan ElevenLabs may keep the sound.</td></tr>
+    <tr><th scope="row">Us</th><td>Nothing. This version has no account and sends us no data.</td></tr>
+  </table>
+  <p class="warn"><b>Do not record confidential meetings yet.</b> Recordings and transcripts are saved encrypted on your laptop, but this is an early test version and nobody outside has checked its security.</p>
+</div></div>
+
+<section class="wrap install" id="install">
+  <div>
+    <h2>Install it</h2>
+    <a class="get" href="{{SETUP}}">Download for Windows</a>
+    <p style="margin-top:16px">Or take the <a href="{{ZIP}}">zip version</a> ({{ZIPSIZE}}): unpack it and open RecallMeet.exe.</p>
+  </div>
+  <div>
+    <ol>
+      <li>Open the downloaded file. It installs for you only and needs no administrator password.</li>
+      <li>Get a free key at <a href="https://console.groq.com/keys">console.groq.com</a>, and paste it in Settings.</li>
+      <li>Add a short video or join a call. Then press Brief.</li>
+    </ol>
+    <details><summary>Windows shows a warning, or blocks it</summary>
+      <p>This test version is not signed yet, so Windows does not know who made it. If you see "Windows protected your PC", you can choose More info and then Run anyway, but only for a file from this page.</p>
+      <p>If Smart App Control is on, Windows blocks the app and offers no such choice. Please do not turn that protection off for us: wait for the signed version.</p>
+    </details>
+    <details><summary>Check that the file is the real one</summary>
+      <p>In PowerShell, <code>Get-FileHash RecallMeet-Setup-{{VERSION}}.exe</code> should show:</p><p><code>{{SHA}}</code></p><p>For the zip: <code>{{ZIPSHA}}</code></p>
+    </details>
+    <details><summary>What has been tested so far</summary>
+      <p>Files, laptop sound and a pretend call page, on one Windows 11 laptop, with computer voices. Real calls in Meet, Teams and Zoom, and installing on a second laptop, have not been tried yet.</p>
+    </details>
+  </div>
+</section>
+</main>
+<footer><div class="wrap">RecallMeet {{VERSION}}, a hackathon project. Always ask before you record people.</div></footer>
+
+<script type="module">
+const { length, lines } = await (await fetch('assets/example.json')).json()
+const $ = (s) => document.querySelector(s)
+const sound = $('#sound'), box = $('.answer')
+// The line that proves each answer, found by its words.
+const PROOF = ['फाइनल, सब', '75,000', 'Decide नहीं']
+const NAMES = { S1: 'Rohan', S2: 'Priya' }
+const bars = lines.map(([who, start, end]) => {
+  const i = document.createElement('i')
+  i.style.cssText = `left:${(start / length) * 100}%;width:${((end - start) / length) * 100}%`
+  $(`.${who} .lane`).append(i)
+  return i
+})
+const heads = [...document.querySelectorAll('.lane')].map((l) => l.appendChild(document.createElement('b')))
+const time = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`
+const buttons = [...document.querySelectorAll('.asks button')]
+let now
+function show(k) {
+  now = lines.findIndex((l) => l[3].includes(PROOF[k]))
+  const [who, start, , text] = lines[now]
+  buttons.forEach((b, i) => b.setAttribute('aria-pressed', i === k))
+  box.children[0].textContent = buttons[k].dataset.answer
+  box.children[1].textContent = text
+  box.children[1].lang = 'hi'
+  box.children[2].textContent = `${NAMES[who]}, at ${time(start)}`
+  bars.forEach((b, i) => b.classList.toggle('on', i === now))
+}
+const stop = () => { sound.pause(); $('#play').textContent = 'Hear that moment' }
+buttons.forEach((b, k) => b.addEventListener('click', () => { stop(); show(k) }))
+$('#play').addEventListener('click', async () => {
+  if (!sound.paused) return stop()
+  // Loaded whole on first use: some servers cannot send the middle of a file.
+  if (!sound.src) {
+    sound.src = URL.createObjectURL(await (await fetch('assets/example.mp3')).blob())
+    await new Promise((r) => sound.addEventListener('loadedmetadata', r, { once: true }))
+  }
+  sound.currentTime = lines[now][1]
+  void sound.play()
+  $('#play').textContent = 'Stop'
+})
+sound.addEventListener('timeupdate', () => {
+  heads.forEach((h) => { h.style.display = 'block'; h.style.left = `${(sound.currentTime / length) * 100}%` })
+  if (!sound.paused && sound.currentTime > lines[now][2]) stop()
+})
+show(0)
+</script>
+</body>
+</html>

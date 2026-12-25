@@ -1,0 +1,8 @@
+{
+  "appId": "app.recallmeet.phone",
+  "appName": "RecallMeet",
+  "webDir": "out-phone",
+  "backgroundColor": "#0A2540",
+  "loggingBehavior": "none",
+  "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false }
+}

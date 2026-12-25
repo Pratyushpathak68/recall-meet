@@ -1,0 +1,78 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import type { Api, LiveState } from '../shared/types'
+
+function on<T>(channel: string, cb: (value: T) => void): () => void {
+  const fn = (_e: unknown, value: T): void => cb(value)
+  ipcRenderer.on(channel, fn)
+  return () => void ipcRenderer.off(channel, fn)
+}
+
+const api: Api = {
+  getSettings: () => ipcRenderer.invoke('getSettings'),
+  saveSettings: (patch) => ipcRenderer.invoke('saveSettings', patch),
+  getLive: () => ipcRenderer.invoke('getLive'),
+  start: (basis) => ipcRenderer.invoke('start', basis),
+  keepGoing: () => ipcRenderer.invoke('keepGoing'),
+  stop: (from) => ipcRenderer.invoke('stop', from),
+  withdraw: () => ipcRenderer.invoke('withdraw'),
+  copyNotice: () => ipcRenderer.invoke('copyNotice'),
+  dismissSuggestion: () => ipcRenderer.invoke('dismissSuggestion'),
+  list: () => ipcRenderer.invoke('list'),
+  getMeeting: (id) => ipcRenderer.invoke('getMeeting', id),
+  correct: (id, source, start, text) => ipcRenderer.invoke('correct', id, source, start, text),
+  finishText: (id) => ipcRenderer.invoke('finishText', id),
+  copyText: (id) => ipcRenderer.invoke('copyText', id),
+  listDecisions: (id) => ipcRenderer.invoke('listDecisions', id),
+  findDecisions: (id) => ipcRenderer.invoke('findDecisions', id),
+  correctDecision: (id, decisionId, status) => ipcRenderer.invoke('correctDecision', id, decisionId, status),
+  unlinkDecision: (id, decisionId) => ipcRenderer.invoke('unlinkDecision', id, decisionId),
+  askDecisions: (question) => ipcRenderer.invoke('askDecisions', question),
+  listTasks: (id) => ipcRenderer.invoke('listTasks', id),
+  findTasks: (id) => ipcRenderer.invoke('findTasks', id),
+  changeTask: (id, taskId, change) => ipcRenderer.invoke('changeTask', id, taskId, change),
+  askMeeting: (id, question) => ipcRenderer.invoke('askMeeting', id, question),
+  runPrompt: (id, key, options) => ipcRenderer.invoke('runPrompt', id, key, options),
+  removeTurn: (id, turnId) => ipcRenderer.invoke('removeTurn', id, turnId),
+  askAll: (question, since, before) => ipcRenderer.invoke('askAll', question, since, before),
+  listPrompts: () => ipcRenderer.invoke('listPrompts'),
+  savePrompt: (p) => ipcRenderer.invoke('savePrompt', p),
+  removePrompt: (id) => ipcRenderer.invoke('removePrompt', id),
+  movePrompt: (id, by) => ipcRenderer.invoke('movePrompt', id, by),
+  copy: (text) => ipcRenderer.invoke('copy', text),
+  separateVoices: (id, agreed) => ipcRenderer.invoke('separateVoices', id, agreed),
+  nameSpeaker: (id, speaker, name) => ipcRenderer.invoke('nameSpeaker', id, speaker, name),
+  setSpeaker: (id, source, start, speaker) => ipcRenderer.invoke('setSpeaker', id, source, start, speaker),
+  getAccount: () => ipcRenderer.invoke('getAccount'),
+  signInGoogle: () => ipcRenderer.invoke('signInGoogle'),
+  login: (email, password) => ipcRenderer.invoke('login', email, password),
+  register: (name, email, password) => ipcRenderer.invoke('register', name, email, password),
+  logout: () => ipcRenderer.invoke('logout'),
+  deleteAccount: (password) => ipcRenderer.invoke('deleteAccount', password),
+  syncNow: () => ipcRenderer.invoke('syncNow'),
+  setPrivate: (id, on) => ipcRenderer.invoke('setPrivate', id, on),
+  setKeepSound: (days) => ipcRenderer.invoke('setKeepSound', days),
+  getPlan: (ask) => ipcRenderer.invoke('getPlan', ask),
+  buyPlan: (id) => ipcRenderer.invoke('buyPlan', id),
+  textReady: () => ipcRenderer.invoke('textReady'),
+  saveBackup: (password, withSound) => ipcRenderer.invoke('saveBackup', password, withSound),
+  restoreBackup: (password) => ipcRenderer.invoke('restoreBackup', password),
+  readSound: (id, at) => ipcRenderer.invoke('readSound', id, at),
+  saveSound: (id, data) => ipcRenderer.invoke('saveSound', id, data),
+  keyFrom: (service) => ipcRenderer.invoke('keyFrom', service),
+  saveKey: (key, service) => ipcRenderer.invoke('saveKey', key, service),
+  removeKey: (service) => ipcRenderer.invoke('removeKey', service),
+  importBegin: (basis, name) => ipcRenderer.invoke('importBegin', basis, name),
+  importAudio: (id, samples) => ipcRenderer.invoke('importAudio', id, samples),
+  importEnd: (id) => ipcRenderer.invoke('importEnd', id),
+  importCancel: () => ipcRenderer.invoke('importCancel'),
+  rename: (id, title) => ipcRenderer.invoke('rename', id, title),
+  remove: (id) => ipcRenderer.invoke('remove', id),
+  openMain: () => ipcRenderer.invoke('openMain'),
+  sendAudio: (them, you) => ipcRenderer.send('audio', them, you),
+  captureFailed: (message) => ipcRenderer.send('captureFailed', message),
+  onLive: (cb) => on<LiveState>('live', cb),
+  onMeetings: (cb) => on<void>('meetings', cb),
+  onAskConsent: (cb) => on<void>('ask-consent', cb)
+}
+
+contextBridge.exposeInMainWorld('recall', api)
