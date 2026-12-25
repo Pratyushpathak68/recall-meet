@@ -16,7 +16,17 @@ try {
 } catch {
   // On a real server the values come from its own settings.
 }
-const setting = (name: string): string => (process.env[name] ?? file[name] ?? '').trim()
+// All keys in one value, so that only one has to be pasted on AWS: npm run server:keys
+let pasted: NodeJS.Dict<string> = {}
+if (process.env.RECALL_SETTINGS?.trim()) {
+  try {
+    pasted = JSON.parse(Buffer.from(process.env.RECALL_SETTINGS.trim(), 'base64').toString('utf8')) as NodeJS.Dict<string>
+  } catch {
+    console.error('RECALL_SETTINGS was not pasted completely. Run: npm run server:keys')
+    process.exit(1)
+  }
+}
+const setting = (name: string): string => (pasted[name] ?? process.env[name] ?? file[name] ?? '').trim()
 
 try {
   const vault = new Vault(setting('RECALL_DATA_KEY'))
