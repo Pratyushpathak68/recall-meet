@@ -11,7 +11,7 @@ const LINK_MINUTES = 60
 export interface ProKeys {
   elevenlabs: string
   /** Empty: Groq answers instead. */
-  claude: string
+  recallAi: string
   groq: string
   razorpayId: string
   razorpaySecret: string
@@ -19,7 +19,7 @@ export interface ProKeys {
   live: boolean
 }
 /** Our own stand-ins, for tests. */
-export interface ProUrls { elevenlabs?: string; claude?: string; groq?: string; razorpay?: string }
+export interface ProUrls { elevenlabs?: string; recallAi?: string; groq?: string; razorpay?: string }
 
 /** One payment is one period of 30 days, and holds what was used in it. */
 interface PaymentDoc {
@@ -82,7 +82,7 @@ export class Pro {
   private free: { seconds: number; requests: number }
   private keys: ProKeys
   private urls: ProUrls
-  private claude: Anthropic | null
+  private recallAi: Anthropic | null
 
   constructor(db: Db, keys: ProKeys, urls: ProUrls = {}, free: { seconds: number; requests: number } = FREE_DAY) {
     this.payments = db.collection<PaymentDoc>('payments')
@@ -92,7 +92,7 @@ export class Pro {
     this.keys = keys
     this.urls = urls
     if (/^rzp_live_/.test(keys.razorpayId) && !keys.live) throw new Error('RAZORPAY_KEY_ID is a live key. Use a test key (rzp_test_...), or set RAZORPAY_LIVE=yes for real money.')
-    this.claude = keys.claude ? new Anthropic({ apiKey: keys.claude, baseURL: urls.claude, timeout: 90_000, maxRetries: 1 }) : null
+    this.recallAi = keys.recallAi ? new Anthropic({ apiKey: keys.recallAi, baseURL: urls.recallAi, timeout: 90_000, maxRetries: 1 }) : null
   }
 
   async prepare(): Promise<void> {
@@ -108,7 +108,7 @@ export class Pro {
   }
 
   private get canBuy(): boolean {
-    return !!(this.keys.razorpayId && this.keys.razorpaySecret && this.keys.elevenlabs && (this.keys.claude || this.keys.groq))
+    return !!(this.keys.razorpayId && this.keys.razorpaySecret && this.keys.elevenlabs && (this.keys.recallAi || this.keys.groq))
   }
 
   /** Test payments never count on a server that takes real money. */
@@ -133,7 +133,7 @@ export class Pro {
     return {
       canBuy: this.canBuy, test: this.test, days: DAYS,
       tiers: OFFERS,
-      services: ['ElevenLabs', this.claude ? 'Claude (Anthropic)' : 'Groq'],
+      services: ['ElevenLabs', this.recallAi ? 'Claude (Anthropic)' : 'Groq'],
       free: this.keys.groq ? { ...this.free, until, secondsLeft: some ? Math.max(0, Math.floor(this.free.seconds - (used?.seconds ?? 0))) : 0, requestsLeft: some ? Math.max(0, this.free.requests - (used?.requests ?? 0)) : 0 } : null,
       pro: last ? {
         name: TIERS.find((t) => t.id === all[0].tier)?.name ?? 'Pro', until: last.until!.getTime(), seconds: sum((p) => p.maxSeconds), requests: sum((p) => p.maxRequests),
@@ -322,15 +322,15 @@ export class Pro {
 
   chat(userId: string, ask: { system: string; user: string; json: boolean; maxTokens: number; effort: 'low' | 'medium' }): Promise<{ text: string }> {
     return this.use(userId, 'requests', 1, async () => {
-      const text = (this.claude ? await this.askClaude(this.claude, ask) : await this.askGroq(ask)).trim()
+      const text = (this.recallAi ? await this.askRecallAi(this.recallAi, ask) : await this.askGroq(ask)).trim()
       if (!text) throw new Refused(503, 'The AI sent an empty reply.', 60)
       return { text }
     })
   }
 
-  private async askClaude(claude: Anthropic, a: Parameters<Pro['chat']>[1]): Promise<string> {
+  private async askRecallAi(recallAi: Anthropic, a: Parameters<Pro['chat']>[1]): Promise<string> {
     try {
-      const r = await claude.messages.create({
+      const r = await recallAi.messages.create({
         model: 'claude-haiku-5-5',
         // Thinking counts too, so it gets its own room.
         max_tokens: a.maxTokens + 4000,

@@ -21,7 +21,7 @@ and then asks Attendee to delete it.
   `BOT_FREE_HOURS=1` lets an account try it without a paid plan.
 - Zoom also needs our own Zoom app, approved by Zoom, for meetings of other people. Meet and Teams join as a guest.
 - One bot for one meeting. A laptop that records the meeting sends the bot away, or stops it from being sent.
-- Refused or failed: no hours are used. Hours: Pro 5, Pro Plus 15 (chosen by Claude, `src/shared/tiers.ts`; about $0.50 an hour at Attendee).
+- Refused or failed: no hours are used. Hours: Pro 5, Pro Plus 15 (chosen by RecallMeet, `src/shared/tiers.ts`; about $0.50 an hour at Attendee).
 
 ## Checks
 `node scripts/check-phone.mjs files|calls|look <empty folder>` (look: Google sign-in and wide screens): phone-size Edge, real server and MongoDB, stand-ins for Groq and Attendee.

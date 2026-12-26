@@ -64,14 +64,14 @@ Small test without real people. It speaks for ElevenLabs or Sarvam in the paid p
 
 ## Phase 7 - Pro and security
 - Encrypt recordings on the laptop; backups; security review
-- Plan limits, Pro speech and AI (ElevenLabs + Claude), Razorpay
+- Plan limits, Pro speech and AI (ElevenLabs + RecallMeet AI), Razorpay
 
 **Done when:** a test payment unlocks Pro, limits hold, and no server key is inside the app.
 
 Status 2026-12-25: built, not finished.
 - Tested in the real app: files encrypted, old files taken over, still open after a hard stop; Plans page (Rs 1,299 and Rs 2,499);
-  payment, limits, bigger plan and end of the plan with STAND-INS for Razorpay, ElevenLabs and Claude; no key in the package.
-- Not tested: a payment on Razorpay's own test page (needs the owner's test keys), real ElevenLabs and Claude through our server,
+  payment, limits, bigger plan and end of the plan with STAND-INS for Razorpay, ElevenLabs and RecallMeet AI; no key in the package.
+- Not tested: a payment on Razorpay's own test page (needs the owner's test keys), real ElevenLabs and RecallMeet AI through our server,
   the file windows of backup, the new installer (blocked by Smart App Control on the owner's laptop).
 - Postponed by the owner: the Razorpay test keys. `npm run server:pay` asks for them, checks them and saves them in `.env`.
   Then `npm run server`, log in, Plans, Get Pro, and pay on the test page.

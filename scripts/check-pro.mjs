@@ -1,5 +1,5 @@
 // Pro in the real built app, with our real server and the real MongoDB (new database, removed at the end).
-// Razorpay, ElevenLabs and Claude are STAND-INS here: no money, no keys. node scripts/check-pro.mjs <empty folder>
+// Razorpay, ElevenLabs and RecallMeet AI are STAND-INS here: no money, no keys. node scripts/check-pro.mjs <empty folder>
 import { readMeeting } from './files.mjs'
 import { spawn, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
@@ -19,7 +19,7 @@ const check = (name, ok, extra = '') => {
   writeSync(1, `${ok ? 'PASS' : 'FAIL'} ${name} ${extra} [${((Date.now() - began) / 1000).toFixed(0)} s]\n`)
   if (!ok) process.exitCode = 1
 }
-const seen = { speech: 0, voices: 0, claude: 0, links: 0, bytes: 0 }
+const seen = { speech: 0, voices: 0, recallAi: 0, links: 0, bytes: 0 }
 const paid = new Set()
 const standIn = createServer((q, r) => {
   const parts = []
@@ -37,7 +37,7 @@ const standIn = createServer((q, r) => {
       return send({ language_code: 'hin', words: both ? [w('a', 0, 4, 'speaker_0'), w('b', 5, 9, 'speaker_1')] : [w('Budget', 0.5, 1, 'x'), { type: 'spacing', text: ' ' }, w('final', 1, 2, 'x'), { type: 'spacing', text: ' ' }, w('hai.', 2, 3, 'x'), w('Theek', 5, 6, 'x'), { type: 'spacing', text: ' ' }, w('hai.', 6, 7, 'x')] })
     }
     if (q.url === '/v1/messages') {
-      seen.claude++
+      seen.recallAi++
       seen.model = JSON.parse(body).model
       return send({ id: 'm', type: 'message', role: 'assistant', model: seen.model, stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: 'text', text: '{"items":[],"links":[],"tasks":[],"points":[]}' }] })
     }
@@ -133,12 +133,12 @@ try {
   check('the consent message names the Pro services', note.includes('ElevenLabs, Claude'))
   await run(`window.recall.finishText('${one.id}')`)
   check('Pro speech makes the text', await until(() => one.saved().segments.length === 2 && !one.saved().pending.length, 20), JSON.stringify(one.saved().segments.map((s) => s.text)))
-  check('Pro AI looks for decisions', await until(() => seen.claude >= 1, 15), `${seen.model}`)
+  check('Pro AI looks for decisions', await until(() => seen.recallAi >= 1, 15), `${seen.model}`)
   await until(() => run(`window.recall.getMeeting('${one.id}').then((m) => !m.decisionJob && !m.notesJob)`), 15)
   await run(`window.recall.separateVoices('${one.id}', true)`)
   check('Pro tells voices apart without a key', await until(() => !!one.saved().voicesAt, 15) && seen.voices === 1)
   const used = await run('window.recall.getPlan(true)')
-  check('what was used is counted', used.pro.secondsLeft >= 71970 && used.pro.secondsLeft <= 71980 && used.pro.requestsLeft === 1500 - seen.claude, JSON.stringify(used.pro))
+  check('what was used is counted', used.pro.secondsLeft >= 71970 && used.pro.secondsLeft <= 71980 && used.pro.requestsLeft === 1500 - seen.recallAi, JSON.stringify(used.pro))
   db = await database(uri)
   await db.db(RECALL_DB).collection('payments').updateOne({ status: 'paid' }, { $set: { seconds: 72000 - 5 } })
   const before = seen.speech

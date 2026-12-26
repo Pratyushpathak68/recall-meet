@@ -38,9 +38,9 @@ try {
   const host = setting('HOST') || '127.0.0.1'
   const db = client.db(setting('RECALL_DB') || 'recallmeet')
   const pro = new Pro(db, {
-    elevenlabs: setting('ELEVENLABS_API_KEY'), claude: setting('ANTHROPIC_API_KEY'), groq: setting('GROQ_API_KEY'),
+    elevenlabs: setting('ELEVENLABS_API_KEY'), recallAi: setting('ANTHROPIC_API_KEY'), groq: setting('GROQ_API_KEY'),
     razorpayId: setting('RAZORPAY_KEY_ID'), razorpaySecret: setting('RAZORPAY_KEY_SECRET'), live: setting('RAZORPAY_LIVE') === 'yes'
-  }, process.env.RECALL_STAND_IN ? { elevenlabs: process.env.RECALL_STAND_IN, claude: process.env.RECALL_STAND_IN, groq: process.env.RECALL_STAND_IN, razorpay: process.env.RECALL_STAND_IN } : {}, {
+  }, process.env.RECALL_STAND_IN ? { elevenlabs: process.env.RECALL_STAND_IN, recallAi: process.env.RECALL_STAND_IN, groq: process.env.RECALL_STAND_IN, razorpay: process.env.RECALL_STAND_IN } : {}, {
     seconds: (Number(setting('FREE_MINUTES')) || FREE_DAY.seconds / 60) * 60, requests: Number(setting('FREE_REQUESTS')) || FREE_DAY.requests
   })
   const botKey = setting('ATTENDEE_API_KEY')

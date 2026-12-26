@@ -193,7 +193,7 @@ it('offline: nothing is lost, and it goes up later', async () => {
 }, 40_000)
 
 it('Pro: only a full payment counts, and the limits hold', async () => {
-  // Stand-ins for Razorpay, ElevenLabs and Claude: no money and no keys.
+  // Stand-ins for Razorpay, ElevenLabs and RecallMeet AI: no money and no keys.
   let status = 'created', amount = 0, speechWorks = true, links = 0, heard = 0
   const outside = createServer((q, r) => void q.on('data', () => {}).on('end', () => {
     const send = (code: number, v: unknown) => r.writeHead(code, { 'Content-Type': 'application/json' }).end(JSON.stringify(v))
@@ -204,8 +204,8 @@ it('Pro: only a full payment counts, and the limits hold', async () => {
   }))
   await new Promise<void>((r) => outside.listen(0, '127.0.0.1', r))
   const url = `http://127.0.0.1:${(outside.address() as AddressInfo).port}`
-  const keys = { elevenlabs: 'x', claude: '', groq: 'x', razorpayId: 'rzp_test_x', razorpaySecret: 'x', live: false }
-  const make = (k = keys) => new Pro(db, k, { elevenlabs: url, claude: url, groq: url, razorpay: url })
+  const keys = { elevenlabs: 'x', recallAi: '', groq: 'x', razorpayId: 'rzp_test_x', razorpaySecret: 'x', live: false }
+  const make = (k = keys) => new Pro(db, k, { elevenlabs: url, recallAi: url, groq: url, razorpay: url })
   expect(() => make({ ...keys, razorpayId: 'rzp_live_x' })).toThrow('live')
   const pro = make()
   await pro.prepare()
@@ -342,7 +342,7 @@ it('free day: works without Pro, the key stays on the server, and the limit hold
   }))
   await new Promise<void>((r) => outside.listen(0, '127.0.0.1', r))
   const url = `http://127.0.0.1:${(outside.address() as AddressInfo).port}`
-  const make = (groq: string) => new Pro(db, { elevenlabs: '', claude: '', groq, razorpayId: '', razorpaySecret: '', live: false }, { groq: url }, { seconds: 5, requests: 3 })
+  const make = (groq: string) => new Pro(db, { elevenlabs: '', recallAi: '', groq, razorpayId: '', razorpaySecret: '', live: false }, { groq: url }, { seconds: 5, requests: 3 })
   const pro = make('gsk_secret')
   const own = createServer(await createApp(db, new Vault(randomBytes(32).toString('hex')), pro))
   await new Promise<void>((r) => own.listen(0, '127.0.0.1', r))
@@ -424,7 +424,7 @@ it('Google never takes over an account that has a password', async () => {
 })
 
 it('only the owner has the biggest plan without paying', async () => {
-  const pro = new Pro(db, { elevenlabs: 'x', claude: '', groq: 'x', razorpayId: '', razorpaySecret: '', live: false })
+  const pro = new Pro(db, { elevenlabs: 'x', recallAi: '', groq: 'x', razorpayId: '', razorpaySecret: '', live: false })
   const vault = new Vault(randomBytes(32).toString('hex'))
   const person = { sub: 'own1', name: 'Test', email: 'own-google@example.com' }
   const fake = { finish: () => person } as unknown as Google

@@ -114,7 +114,7 @@ Login: `npm run server:key` once (adds `RECALL_DATA_KEY` to `.env`), then `npm r
 | `src/main/safe.ts`, `datakey.ts`, `backup.ts` | Encryption of files, the key, backup files |
 | `src/main/pro.ts`, `renderer/src/PlansPage.tsx` | Uses our server's speech and AI with a paid plan, else the user's own key; the page with prices |
 | `server/google.ts`, `src/main/google.ts` | Google sign-in: our server, and the laptop waiting for the browser |
-| `server/pro.ts` | Free day, limits, Razorpay, ElevenLabs and Claude. All keys stay here |
+| `server/pro.ts` | Free day, limits, Razorpay, ElevenLabs and RecallMeet AI. All keys stay here |
 | `scripts/check-pro.mjs`, `check-safe.mjs` | Payment and encryption in the real app. Run scripts that play sound or take pictures one at a time |
 | `src/main/session.ts` | The login, encrypted by Windows |
 | `src/main/actions.ts` | Everything laptop and phone both can do, used by `index.ts` and `src/phone/host.ts` |
@@ -127,9 +127,9 @@ Login: `npm run server:key` once (adds `RECALL_DATA_KEY` to `.env`), then `npm r
 ## Decisions already made (do not reopen unless the owner asks)
 1. Desktop app first (Electron, React, TypeScript). The website is only for download, and later payment.
 2. **Free:** Groq `whisper-large-v3` (same free limits as turbo, better Hinglish) + `openai/gpt-oss-120b`. The owner's key, on our server, for every
-   logged-in user: 60 min speech and 30 AI requests a day (`FREE_DAY`, chosen by Claude). An own Groq key is still possible under Settings.
+   logged-in user: 60 min speech and 30 AI requests a day (`FREE_DAY`, chosen by RecallMeet). An own Groq key is still possible under Settings.
 3. **Two paid plans, chosen by the owner:** Pro Rs 1,299 and Pro Plus Rs 2,499 for 30 days (no automatic renewal). Limits, chosen by
-   Claude and easy to change in `src/shared/tiers.ts`: 20 h speech + 1,500 AI requests, and 50 h + 4,000. ElevenLabs Scribe v3
+   RecallMeet and easy to change in `src/shared/tiers.ts`: 20 h speech + 1,500 AI requests, and 50 h + 4,000. ElevenLabs Scribe v3
    for speech, Claude Haiku 5.5 for AI if `ANTHROPIC_API_KEY` is set, else the server's Groq key. Nothing paid without asking.
    **Before selling:** ElevenLabs' OEM terms do not allow its Free, Starter, Creator or Pro plan inside somebody else's product;
    it needs Scale ($299/month) or more. Sarvam (24/24 in our test) is the alternative, its terms are not checked yet.
@@ -168,7 +168,7 @@ Login: `npm run server:key` once (adds `RECALL_DATA_KEY` to `.env`), then `npm r
     Live Razorpay keys are refused unless `RAZORPAY_LIVE=yes`, and test payments are worth nothing there.
 25. The bot brings only sound, straight to the phone; our server does not keep it. The phone then has it deleted at the bot service.
 26. No prices and no buying in the phone app, because of Google Play's payment rules. A plan bought on the laptop works there too.
-27. Bot hours: 5 (Pro) and 15 (Pro Plus), chosen by Claude. The calendar never sends a bot by itself.
+27. Bot hours: 5 (Pro) and 15 (Pro Plus), chosen by RecallMeet. The calendar never sends a bot by itself.
 
 28. Google sign-in goes through our server, which keeps the secret (`server/google.ts`). It never joins an account that was made with a password,
     because nobody checked that email. Users with only Google confirm "Delete account" by typing their email.
