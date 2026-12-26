@@ -19,7 +19,7 @@ export class ProAi implements Ai {
   /** The server said that nothing is left. Not enough for one more piece counts too. */
   private over = new Set<'speech' | 'chat'>()
 
-  constructor(private server: ServerLine, private language: () => string, private changed: () => void) {}
+  constructor(private server: ServerLine, private language: () => string, private changed: () => void, /** A new paid period began. */ private began: () => void = () => {}) {}
 
   async refresh(): Promise<Plan | null> {
     this.set((await this.server.request('GET', '/api/plan')) as unknown as Plan | null)
@@ -28,9 +28,11 @@ export class ProAi implements Ai {
 
   set(plan: Plan | null): void {
     const before = JSON.stringify(this.plan)
-    if (plan?.pro?.until !== this.plan?.pro?.until) this.over.clear()
+    const fresh = plan?.pro?.until !== this.plan?.pro?.until
+    if (fresh) this.over.clear()
     this.plan = plan
     if (JSON.stringify(plan) !== before) this.changed()
+    if (fresh && plan?.pro) this.began()
   }
 
   can(what: 'speech' | 'chat'): boolean {
@@ -97,6 +99,8 @@ export class FreeAi implements Ai {
           await this.sleep(retryAfter * 1000 + 500)
           continue
         }
+        // The free day or the free days are over: read it, so the app can show the plans.
+        if (code === 402 || code === 429) await this.pro.refresh().catch(() => {})
         throw new AiError((e as Error).message, retryAfter ?? (code === 0 || code >= 500 ? 60 : null))
       }
     }

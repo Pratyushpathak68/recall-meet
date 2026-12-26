@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { MeetingRow, MeetingView, TaskView } from '../../shared/types'
 import type { Open } from './Ask'
 import { clock, time, when } from './hooks'
+import { RemindButtons } from './Reminders'
 
 export function TaskItem({ t, play, open, cross, short }: { /** Without the quote and the Change button. */ short?: boolean; t: TaskView; play?: (seconds: number) => void; open: Open; cross?: boolean }) {
   const [edit, setEdit] = useState<{ text: string; owner: string; due: string } | null>(null)
@@ -29,7 +30,7 @@ export function TaskItem({ t, play, open, cross, short }: { /** Without the quot
             {field('text', 'Task')}{field('owner', 'Who', 'Not mentioned')}{field('due', 'By when', 'Not mentioned')}
             <div className="actions"><button className="btn small">Save</button><button type="button" className="btn plain small" onClick={() => setEdit(null)}>Cancel</button></div>
           </form>
-        ) : <button className="link" onClick={() => setEdit({ text: t.text, owner: t.owner ?? '', due: t.due ?? '' })}>Change</button>}
+        ) : <div className="task-do"><RemindButtons t={t} /><button className="link" onClick={() => setEdit({ text: t.text, owner: t.owner ?? '', due: t.due ?? '' })}>Change</button></div>}
       </div>
     </li>
   )

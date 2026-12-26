@@ -52,6 +52,11 @@ export abstract class Jobs {
     void this.next()
   }
 
+  /** Work that waited or stopped at a limit starts again, after a plan was bought or switched on. */
+  retry(): void {
+    for (const [id, j] of [...this.jobs]) if (j.state === 'waiting' || j.state === 'stopped') this.add(id)
+  }
+
   /** Starts the next queued meeting. Also called when a recording ends. */
   async next(): Promise<void> {
     if (this.running || this.busy()) return

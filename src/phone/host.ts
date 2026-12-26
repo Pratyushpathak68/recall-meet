@@ -82,7 +82,7 @@ export function phoneApi(secret: Uint8Array, urls: { server: string | null; groq
   const voiceKey = keyBox(new Secret<string>(safe, 'elevenlabs-key.bin'))
   const calendarAt = new Secret<string>(safe, 'calendar.bin')
   const groq = new Groq(() => (settings.value.makeText ? key.get() : null), () => settings.value.language, undefined, urls.groq)
-  const pro = new ProAi({ request: (...a) => sync.request(...a) }, () => settings.value.language, refresh)
+  const pro = new ProAi({ request: (...a) => sync.request(...a) }, () => settings.value.language, refresh, () => goOn())
   const free = new FreeAi({ request: (...a) => sync.request(...a) }, pro, () => settings.value.language)
   const ai = new AnyAi(groq, pro, free, () => settings.value.makeText, () => settings.value.usePro, () => key.from() !== 'none')
   const canMakeText = (): boolean => ai.ready
@@ -102,6 +102,10 @@ export function phoneApi(secret: Uint8Array, urls: { server: string | null; groq
   const consentLog = new ConsentLog('consent-log.jsonl')
   const sync: Sync = new Sync(store, new Secret<SavedLogin>(safe, 'login.bin'), 'sync.json', urls.server, (id) => !!transcriber.job(id) || !!decisions.job(id) || !!notes.job(id) || !!voices.job(id), refresh, refresh, prompts)
   const sound: Sound = new Sound(store, () => busy() || importer.id !== null, (id) => !!transcriber.job(id) || !!voices.job(id), (id) => window.recallCompress(id), refresh, (id) => consentLog.add('old sound removed', id))
+  /** With a paid plan in use, what waited for it goes on. */
+  const goOn = (): void => {
+    if (ai.usesPro('speech') || ai.usesPro('chat')) for (const j of [transcriber, decisions, notes]) j.retry()
+  }
   const readPlan = async (): Promise<void> => {
     if (!sync.account().user || sync.account().state === 'login') return pro.set(null)
     await pro.refresh().catch(() => {})
@@ -227,8 +231,10 @@ export function phoneApi(secret: Uint8Array, urls: { server: string | null; groq
     getSettings: () => settings.value,
     saveSettings: (patch: object) => {
       const { keepSoundDays: _k, autoMode: _a, openAtLogin: _o, ...rest } = patch as Record<string, unknown>
+      const { usePro } = settings.value
       const s = settings.save(rest)
       if (!s.makeText) stopJobs()
+      if (s.usePro && !usePro) goOn()
       refresh()
       return s
     },

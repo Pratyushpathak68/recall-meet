@@ -1,6 +1,7 @@
 import { Copy, Pencil, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { namer, speakerKey, speakers } from '../../shared/speakers'
+import { TRIAL_DAYS } from '../../shared/tiers'
 import type { MeetingView, Segment, Settings } from '../../shared/types'
 import { clock, duration, time } from './hooks'
 
@@ -130,7 +131,7 @@ function Status({ meeting: m, settings, textOn, openSettings }: { meeting: Meeti
     if (!live && !left) return m.segments.length ? null : <p className="muted">No speech was heard in this recording.</p>
     return (
       <div className="notice">
-        <p>{settings.makeText ? 'Log in under Settings to turn speech into text for free.' : 'Text is switched off, so the sound stays here.'}</p>
+        <p>{settings.makeText ? `Log in under Settings to turn speech into text. ${TRIAL_DAYS} days are free.` : 'Text is switched off, so the sound stays here.'}</p>
         <button className="btn plain small" onClick={openSettings}>Open settings</button>
       </div>
     )

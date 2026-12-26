@@ -20,7 +20,7 @@ addEventListener('appinstalled', keep(null))
 const List = ({ of }: { of: string[] }) => <ul>{of.map((x) => <li key={x}><Check size={17} aria-hidden="true" />{x}</li>)}</ul>
 
 /** Only on the website. */
-export function DownloadPage({ installer }: { installer: string | null }) {
+export function DownloadPage({ installer, bought }: { installer: string | null; /** The name of the plan that was just paid. */ bought?: string }) {
   const small = useSmall()
   const [, look] = useState(0)
   useEffect(() => {
@@ -32,6 +32,7 @@ export function DownloadPage({ installer }: { installer: string | null }) {
   return (
     <>
       <h1>Get the app</h1>
+      {bought && <p className="notice" role="status"><b>Your payment arrived. You have {bought} now.</b> It already works on this website. For calls on your laptop, download the Windows app.</p>}
       <div className="plans">
         <section className="card plan">
           <h2>RecallMeet for Windows</h2>
@@ -53,7 +54,7 @@ export function DownloadPage({ installer }: { installer: string | null }) {
       {installer && !small && (
         <section className="card">
           <h2>After the download</h2>
-          <p>Open the file. It installs for you only, without an administrator password. Then log in with the same account.</p>
+          <p>Open the file. It installs for you only, without an administrator password. Then log in with the same account. A paid plan works there too: switch it on under Plans.</p>
           <details><summary>Windows shows a warning, or blocks it</summary>
             <p>The app is not signed yet, so Windows does not know who made it. If Smart App Control blocks it, please do not turn that protection off for us: use the website until the signed version is ready.</p>
           </details>

@@ -57,6 +57,12 @@ a Record button. It is a hackathon project that should later earn money. The pho
 - **Google sign-in (2026-12-25):** passes with a stand-in for Google (laptop app and phone page). `.env` has the owner's own
   Google client (project recallmeet, return address `http://localhost:8787/api/google/done`). Android: written, never run.
 - **Razorpay:** still empty. All key files in the owner's Downloads are LIVE keys, so none was used. A test key is needed.
+- **Free for 3 days (0.1.2):** counted from the account's start (`TRIAL_DAYS`). When the free days, the free day or the plan is used up,
+  the Plans page opens by itself once. After a payment the plan is switched on and the website goes to the download page.
+- **Emails (0.1.2):** `server/mail.ts` sends reminders, work for others and daily plans, also while laptops are off. `MAIL_USER` and
+  `MAIL_PASSWORD` in `.env` (Gmail app password, 16 letters; the normal password is refused). Own address proved by a code or Google, the user
+  checks each email first, 30 a day for each user, 400 in all, no links to strangers, a stop link. Checks: `node scripts/check-site.mjs <folder> plans|mail`.
+  NOT checked: a real email.
 - **Automatic recording (0.1.1):** the first screen asks "Record by itself" or "Ask me each time", and the app starts with Windows.
   Nothing is preselected, because the first one is also the promise that everyone agreed. Checked with a page that has a Meet title, not a real call.
 - New look (2026-12-25): yellow hero, navy side bar, wide screens filled. The phone page uses the laptop layout above 820 px.

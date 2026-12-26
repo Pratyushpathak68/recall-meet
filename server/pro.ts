@@ -1,4 +1,4 @@
-import { DAYS, FREE_DAY, OFFERS, TIERS } from '../src/shared/tiers.ts'
+import { DAYS, FREE_DAY, OFFERS, TIERS, TRIAL_DAYS } from '../src/shared/tiers.ts'
 import { randomUUID } from 'node:crypto'
 import Anthropic from '@anthropic-ai/sdk'
 import type { Db } from 'mongodb'
@@ -69,7 +69,7 @@ export interface Plan {
   /** Who gets the sound and the text. */
   services: string[]
   /** Free text and AI for everyone with a login, with this server's Groq key. null: this server has none. */
-  free: { seconds: number; requests: number; secondsLeft: number; requestsLeft: number } | null
+  free: { seconds: number; requests: number; secondsLeft: number; requestsLeft: number; until: number } | null
   pro: { name: string; until: number; seconds: number; requests: number; secondsLeft: number; requestsLeft: number } | null
 }
 
@@ -78,6 +78,7 @@ interface RawWord { type?: string; text?: string; start?: number; end?: number; 
 export class Pro {
   private payments
   private days
+  private users
   private free: { seconds: number; requests: number }
   private keys: ProKeys
   private urls: ProUrls
@@ -86,6 +87,7 @@ export class Pro {
   constructor(db: Db, keys: ProKeys, urls: ProUrls = {}, free: { seconds: number; requests: number } = FREE_DAY) {
     this.payments = db.collection<PaymentDoc>('payments')
     this.days = db.collection<FreeDoc>('freedays')
+    this.users = db.collection<{ _id: string; createdAt: Date }>('users')
     this.free = free
     this.keys = keys
     this.urls = urls
@@ -97,6 +99,12 @@ export class Pro {
     await this.payments.createIndex({ userId: 1, status: 1 })
     await this.days.createIndex({ userId: 1 })
     await this.days.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+  }
+
+  /** When the free days of this account end. */
+  private async trial(userId: string): Promise<number> {
+    const user = await this.users.findOne({ _id: userId }, { projection: { createdAt: 1 } })
+    return (user?.createdAt.getTime() ?? Date.now()) + TRIAL_DAYS * DAY
   }
 
   private get canBuy(): boolean {
@@ -117,6 +125,8 @@ export class Pro {
   async plan(userId: string): Promise<Plan> {
     if (this.canBuy) await this.look(userId)
     const used = this.keys.groq ? await this.days.findOne({ _id: `${userId}/${today()}` }) : null
+    const until = await this.trial(userId)
+    const some = until > Date.now()
     const all = await this.now(userId)
     const last = all[0] && (await this.payments.findOne({ userId, status: 'paid', test: this.test }, { sort: { until: -1 } }))
     const sum = (f: (p: PaymentDoc) => number): number => Math.floor(all.reduce((t, p) => t + Math.max(0, f(p)), 0))
@@ -124,7 +134,7 @@ export class Pro {
       canBuy: this.canBuy, test: this.test, days: DAYS,
       tiers: OFFERS,
       services: ['ElevenLabs', this.claude ? 'Claude (Anthropic)' : 'Groq'],
-      free: this.keys.groq ? { ...this.free, secondsLeft: Math.max(0, Math.floor(this.free.seconds - (used?.seconds ?? 0))), requestsLeft: Math.max(0, this.free.requests - (used?.requests ?? 0)) } : null,
+      free: this.keys.groq ? { ...this.free, until, secondsLeft: some ? Math.max(0, Math.floor(this.free.seconds - (used?.seconds ?? 0))) : 0, requestsLeft: some ? Math.max(0, this.free.requests - (used?.requests ?? 0)) : 0 } : null,
       pro: last ? {
         name: TIERS.find((t) => t.id === all[0].tier)?.name ?? 'Pro', until: last.until!.getTime(), seconds: sum((p) => p.maxSeconds), requests: sum((p) => p.maxRequests),
         secondsLeft: sum((p) => p.maxSeconds - p.seconds), requestsLeft: sum((p) => p.maxRequests - p.requests)
@@ -203,6 +213,7 @@ export class Pro {
   /** The same for the free day. */
   private async useFree<T>(userId: string, what: 'seconds' | 'requests', amount: number, work: () => Promise<T>): Promise<T> {
     if (!this.keys.groq) throw new Refused(503, 'Free text is not set up on this server.')
+    if ((await this.trial(userId)) <= Date.now()) throw new Refused(402, `Your ${TRIAL_DAYS} free days are over. Choose a plan to go on.`)
     const _id = `${userId}/${today()}`
     await this.days.updateOne({ _id }, { $setOnInsert: { userId, seconds: 0, requests: 0, expiresAt: new Date(Date.now() + 2 * DAY) } }, { upsert: true }).catch((e: { code?: number }) => {
       // Another request made it at the same moment.

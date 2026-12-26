@@ -73,9 +73,13 @@ const watcher = new MeetingWatcher()
 // With the switch off or without a key nothing leaves the laptop, and every spoken
 // part is only marked as waiting for text.
 const groq = new Groq(() => (settings.value.makeText ? key.get() : null), () => settings.value.language, undefined, app.isPackaged ? undefined : process.env.RECALL_GROQ_URL)
-const pro = new ProAi({ request: (...a) => sync.request(...a) }, () => settings.value.language, () => refresh())
+const pro = new ProAi({ request: (...a) => sync.request(...a) }, () => settings.value.language, () => refresh(), () => goOn())
 const free = new FreeAi({ request: (...a) => sync.request(...a) }, pro, () => settings.value.language)
 const ai = new AnyAi(groq, pro, free, () => settings.value.makeText, () => settings.value.usePro, () => key.from() !== 'none')
+/** With a paid plan in use, what waited for it goes on. */
+function goOn(): void {
+  if (ai.usesPro('speech') || ai.usesPro('chat')) for (const j of [transcriber, decisions, notes]) j.retry()
+}
 /** Asks the server about the plan. Without an answer it stays as it was. */
 async function readPlan(): Promise<void> {
   if (!sync.account().user || sync.account().state === 'login') return pro.set(null)
@@ -355,11 +359,12 @@ function registerIpc(): void {
   for (const [name, fn] of Object.entries(shared)) handle(name, fn as (...a: unknown[]) => unknown)
   handle('getSettings', () => settings.value)
   handle('saveSettings', (patch: unknown) => {
-    const before = settings.value.openAtLogin
+    const { openAtLogin: before, usePro } = settings.value
     // How long sound is kept has its own question first.
     const { keepSoundDays: _k, ...rest } = (patch ?? {}) as Record<string, unknown>
     const s = settings.save(rest)
     if (!s.makeText) stopJobs()
+    if (s.usePro && !usePro) goOn()
     // In development this would register the bare Electron program.
     if (app.isPackaged && s.openAtLogin !== before) app.setLoginItemSettings({ openAtLogin: s.openAtLogin, args: ['--hidden'] })
     refresh()

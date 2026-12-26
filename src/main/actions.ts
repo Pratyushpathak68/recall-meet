@@ -1,4 +1,5 @@
 import { namer } from '../shared/speakers'
+import type { MailBox, MailDraft } from '../shared/mail'
 import type { Api, MeetingView, Source } from '../shared/types'
 import { ask, NeedsNotes, run, turn, whatToRun } from './ask'
 import { isBasis, makeConsent, type ConsentLog } from './consent'
@@ -47,7 +48,7 @@ export interface Parts {
 const NO_TEXT = 'Log in under Settings first.'
 
 const NAMES = ['list', 'getMeeting', 'listDecisions', 'findDecisions', 'correctDecision', 'unlinkDecision', 'askDecisions',
-  'correct', 'finishText', 'copyText', 'listTasks', 'findTasks', 'changeTask', 'askMeeting', 'runPrompt',
+  'correct', 'finishText', 'copyText', 'listTasks', 'findTasks', 'changeTask', 'mailBox', 'addMail', 'removeMail', 'mailCode', 'proveMail', 'askMeeting', 'runPrompt',
   'removeTurn', 'askAll', 'listPrompts', 'savePrompt', 'removePrompt', 'movePrompt', 'copy', 'separateVoices',
   'nameSpeaker', 'setSpeaker', 'getAccount', 'login', 'register', 'logout', 'deleteAccount', 'syncNow',
   'getPlan', 'textReady', 'setPrivate', 'keyFrom', 'saveKey', 'removeKey', 'importBegin', 'importAudio',
@@ -110,7 +111,16 @@ export function actions(parts: Parts): Shared {
   handle.findTasks = (id: string) => {
     if (canMakeText() && store.get(id)?.segments.length && recordingId() !== id) notes.add(id)
   }
-  handle.changeTask = (id: string, taskId: string, change: unknown) => notes.change(id, taskId, change)
+  handle.changeTask = (id: string, taskId: string, change: unknown) => {
+    notes.change(id, taskId, change)
+    // A finished task needs no more reminders. Offline they stay, and can be removed under Reminders.
+    if ((change as { done?: unknown } | null)?.done === true && sync.account().user) void sync.request('POST', '/api/mail/finished', { task: `${id}/${taskId}` }).catch(() => {})
+  }
+  handle.mailBox = async () => (await sync.request('GET', '/api/mail')) as unknown as MailBox
+  handle.addMail = async (draft: MailDraft) => void (await sync.request('POST', '/api/mail', draft))
+  handle.removeMail = async (id: string) => void (await sync.request('DELETE', `/api/mail/${encodeURIComponent(String(id))}`))
+  handle.mailCode = async () => void (await sync.request('POST', '/api/mail/code', {}))
+  handle.proveMail = async (code: string) => void (await sync.request('POST', '/api/mail/prove', { code: String(code).trim() }))
   handle.askMeeting = async (id: string, question: unknown) => {
     const q = needQuestion(question)
     const m = store.get(id)

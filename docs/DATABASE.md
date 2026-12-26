@@ -13,6 +13,8 @@ The app NEVER connects to MongoDB directly: App -> our server (checks login) -> 
 | Collection | Fields |
 |---|---|
 | `users` | emailId (keyed hash, to find the user), profile (name and email, encrypted), password (scrypt; missing with Google), googleId (keyed hash; only with Google), createdAt |
+| `reminders` | kind, receiver's hash, next time, state; names, addresses and tasks encrypted |
+| `maildays`, `mailstops` | emails sent each day; hashes of people who want no emails |
 | `freedays` | _id (user/day), seconds, requests, expiresAt (removed by itself) |
 | `sessions` | hash of the login token, userId, expiresAt (30 days, removed by MongoDB) |
 | `meetings` | userId, id, rev, deleted, updatedAt, data (the whole meeting, zipped and encrypted) |

@@ -1,3 +1,4 @@
+import type { MailBox, MailDraft } from './mail'
 import type { BotView, CalendarEvent } from './links'
 export type Source = 'them' | 'you'
 
@@ -249,7 +250,7 @@ export interface Plan {
   /** Who gets the sound and the text. */
   services: string[]
   /** Free text and AI with the server's own key, per day. null or missing: the server gives none. */
-  free?: { seconds: number; requests: number; secondsLeft: number; requestsLeft: number } | null
+  free?: { seconds: number; requests: number; secondsLeft: number; requestsLeft: number; /** When the free days end. */ until?: number } | null
   pro: { name: string; until: number; seconds: number; requests: number; secondsLeft: number; requestsLeft: number } | null
 }
 
@@ -375,6 +376,14 @@ export interface Api {
   listTasks(meetingId?: string): Promise<TaskView[]>
   findTasks(meetingId: string): Promise<void>
   changeTask(meetingId: string, taskId: string, change: Partial<TaskFields & { done: boolean }>): Promise<void>
+  /** Reminders, work for others and daily plans, by email from our server. */
+  mailBox(): Promise<MailBox>
+  /** Sets one. Only after the user checked the email. */
+  addMail(draft: MailDraft): Promise<void>
+  removeMail(id: string): Promise<void>
+  /** Sends a code to the user's own address, and checks it. */
+  mailCode(): Promise<void>
+  proveMail(code: string): Promise<void>
   /** Saved with the meeting. */
   askMeeting(meetingId: string, question: string): Promise<ChatTurn>
   /** A ready button or a saved prompt. before: only what was said before this second. */

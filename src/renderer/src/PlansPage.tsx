@@ -1,14 +1,20 @@
 import { Check } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Account, Plan, Settings } from '../../shared/types'
-import { DAYS, FREE_DAY, OFFERS } from '../../shared/tiers'
+import { DAYS, FREE_DAY, needsPlan, OFFERS, TRIAL_DAYS } from '../../shared/tiers'
 import { here, plain } from './hooks'
 
 const day = (t: number): string => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
 const rupees = (paise: number): string => `₹${(paise / 100).toLocaleString('en-IN')}`
-const FREE = ['Records calls, videos and files', 'Text, decisions, tasks and questions', `Up to ${FREE_DAY.seconds / 60} minutes of speech and ${FREE_DAY.requests} AI requests a day, shared limits`, 'Recordings are saved encrypted on your device']
+const WHY = {
+  trial: [`Your ${TRIAL_DAYS} free days are over`, 'Recording still works, and everything you made stays here. For new text, decisions, tasks and questions, choose a plan.'],
+  today: ['Your free limit for today is used up', 'It is new at midnight. To go on now, choose a plan. Recording still works.'],
+  plan: ['Your plan is used up', 'To go on, add more days or take the bigger plan. Recording still works.'],
+  off: ['Your paid plan is not switched on here', 'Tick the box below, and new text and AI use it on this device.']
+}
+const FREE = ['Records calls, videos and files', 'Text, decisions, tasks and questions', `For ${TRIAL_DAYS} days, up to ${FREE_DAY.seconds / 60} minutes of speech and ${FREE_DAY.requests} AI requests a day, shared limits`, 'Recordings are saved encrypted on your device']
 
-export function PlansPage({ account, plan, settings: s, save, openSettings, getApp }: { account: Account | null; plan: Plan | null; settings: Settings; save: (p: Partial<Settings>) => void; openSettings: () => void; /** Only on the website. */ getApp?: () => void }) {
+export function PlansPage({ account, plan, settings: s, save, openSettings, buying, getApp }: { account: Account | null; plan: Plan | null; settings: Settings; save: (p: Partial<Settings>) => void; openSettings: () => void; /** A payment page was opened. What to do after the payment is decided outside this page. */ buying: () => void; /** Only on the website. */ getApp?: () => void }) {
   const [waiting, setWaiting] = useState<{ id: string; before: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -30,6 +36,7 @@ export function PlansPage({ account, plan, settings: s, save, openSettings, getA
     setError('')
     try {
       await window.recall.buyPlan(id)
+      buying()
       setWaiting({ id, before: now })
     } catch (e) {
       setError(plain(e))
@@ -39,10 +46,13 @@ export function PlansPage({ account, plan, settings: s, save, openSettings, getA
   const pro = plan?.pro
   const loggedOut = !!account?.available && !account.user
   // The phone app may not sell plans. The website may.
+  const need = account?.user ? needsPlan(plan, s.usePro) : null
+  const freeUntil = plan?.free?.until
   const phone = here() === 'phone' && !getApp
   return (
     <>
       <h1>Plans</h1>
+      {need && <div className="notice" role="status"><b>{WHY[need][0]}</b><p>{phone && need !== 'off' ? 'Recording still works, and everything you made stays here.' : WHY[need][1]}</p></div>}
       {pro && (
         <section className="card">
           <h2>You have {pro.name} until {day(pro.until)}</h2>
@@ -57,14 +67,14 @@ export function PlansPage({ account, plan, settings: s, save, openSettings, getA
           </label>
         </section>
       )}
-      {!pro && plan?.free && (
+      {!pro && plan?.free && need !== 'trial' && (
         <section className="card">
           <h2>Free, left for today</h2>
           <div className="usage">
             <label>Speech: {Math.floor(plan.free.secondsLeft / 60)} of {Math.round(plan.free.seconds / 60)} minutes <progress max={plan.free.seconds} value={plan.free.secondsLeft} /></label>
             <label>AI requests: {plan.free.requestsLeft} of {plan.free.requests} <progress max={plan.free.requests} value={plan.free.requestsLeft} /></label>
           </div>
-          <p className="muted">New every day at midnight. All free users share one service, so it can be full earlier.</p>
+          <p className="muted">{freeUntil ? `Free until ${day(freeUntil)}. ` : ''}New every day at midnight. All free users share one service, so it can be full earlier.</p>
         </section>
       )}
       {!phone && <><div className="plans">
@@ -72,7 +82,7 @@ export function PlansPage({ account, plan, settings: s, save, openSettings, getA
           <h2>Free</h2>
           <p className="price"><b>₹0</b></p>
           <ul>{FREE.map((x) => <li key={x}><Check size={17} aria-hidden="true" />{x}</li>)}</ul>
-          {!pro && <p className="muted">You use this now.</p>}
+          {!pro && <p className="muted">{need === 'trial' ? 'Your free days are over.' : 'You use this now.'}</p>}
         </section>
         {(plan?.tiers ?? OFFERS).map((t) => (
           <section key={t.id} className="card plan">
@@ -89,9 +99,10 @@ export function PlansPage({ account, plan, settings: s, save, openSettings, getA
       {error && <p className="error" role="alert">{error}</p>}
       <p className="muted">
         One month is {plan?.days ?? DAYS} days. It does not renew by itself, so nothing is taken again without you. The same plan again is added at the end; a bigger plan starts at once.
+        {' '}With a paid plan, sound and text go through our server to {(plan?.services ?? ['ElevenLabs', 'Groq']).join(' and ')}. Buying switches this on; you can switch it off here.
         {plan && !plan.canBuy ? ' Payment is not set up on this server yet.' : plan?.test ? ' Test mode: no real money is taken.' : ''}
       </p></>}
-      {phone && !pro && <p className="card">{loggedOut ? 'Log in under Settings. Text and AI are then free, up to a daily limit.' : 'You use the free version. A plan of your account works on this phone too.'}</p>}
+      {phone && !pro && <p className="card">{loggedOut ? `Log in under Settings. Text and AI are then free for ${TRIAL_DAYS} days, up to a daily limit.` : need === 'trial' ? 'A plan of your account works on this phone too.' : 'You use the free version. A plan of your account works on this phone too.'}</p>}
       {plan || loggedOut ? null : !account?.available ? <p className="notice">Paid plans are not available in this version yet.</p>
         : <p className="notice">The plans could not be read from the server. Check your internet connection.</p>}
     </>

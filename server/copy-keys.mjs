@@ -7,7 +7,7 @@ import { parseEnv } from 'node:util'
 const env = parseEnv(readFileSync(new URL('../.env', import.meta.url), 'utf8'))
 // The name on the server, and the name in .env where it is another one.
 const NEEDED = [['RECALL_DATA_KEY', 'ONLINE_RECALL_DATA_KEY'], ['MONGODB_URI'], ['GROQ_API_KEY'], ['ELEVENLABS_API_KEY'], ['GOOGLE_CLIENT_ID'], ['GOOGLE_CLIENT_SECRET'], ['OWNER_EMAILS']]
-const EXTRA = [['RAZORPAY_KEY_ID'], ['RAZORPAY_KEY_SECRET'], ['ATTENDEE_API_KEY']]
+const EXTRA = [['RAZORPAY_KEY_ID'], ['RAZORPAY_KEY_SECRET'], ['MAIL_USER'], ['MAIL_PASSWORD'], ['ATTENDEE_API_KEY']]
 const missing = NEEDED.filter(([name, from = name]) => !env[from]?.trim()).map(([name, from = name]) => from)
 if (missing.length) {
   console.log('Empty in .env:', missing.join(', '))

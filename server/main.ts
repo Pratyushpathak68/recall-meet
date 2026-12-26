@@ -7,6 +7,7 @@ import { connect } from './connect.ts'
 import { Vault } from './crypto.ts'
 import { Bots } from './bots.ts'
 import { Google } from './google.ts'
+import { Mail, smtp, type Send } from './mail.ts'
 import { Pro } from './pro.ts'
 import { FREE_DAY } from '../src/shared/tiers.ts'
 
@@ -48,11 +49,19 @@ try {
   const origins = ['https://localhost', ...setting('RECALL_ORIGINS').split(',').map((x) => x.trim()).filter(Boolean)]
   // Google sends the browser back to this address, so it must be the same in the Google console.
   const google = new Google(setting('GOOGLE_CLIENT_ID'), setting('GOOGLE_CLIENT_SECRET'), setting('RECALL_PUBLIC_URL') || `http://localhost:${port}`, process.env.RECALL_STAND_IN)
+  const mailUser = setting('MAIL_USER')
+  // Google shows its app passwords in four parts.
+  const mailPassword = setting('MAIL_PASSWORD').replace(/\s/g, '')
+  const standIn: Send = async (l) => {
+    if (!(await fetch(`${process.env.RECALL_STAND_IN}/mail`, { method: 'POST', body: JSON.stringify(l) })).ok) throw new Error('stand-in')
+  }
+  const send = process.env.RECALL_STAND_IN ? standIn : mailUser && mailPassword ? smtp({ host: setting('MAIL_HOST') || 'smtp.gmail.com', user: mailUser, password: mailPassword, from: setting('MAIL_FROM') || mailUser }) : null
+  const mail = send && new Mail(db, vault, send, setting('RECALL_PUBLIC_URL') || `http://localhost:${port}`)
   const owners = { emails: setting('OWNER_EMAILS').split(',').map((x) => x.trim()).filter(Boolean), local: host === '127.0.0.1' && !setting('RECALL_PUBLIC_URL') }
   // The network can also drop a connection just after the first one. Starting again is harmless.
   const begin = async (tries: number): Promise<RequestListener> => {
     try {
-      return await createApp(db, vault, pro, bots, origins, google, owners, Math.max(0, Number(setting('RECALL_PROXIES')) || 0))
+      return await createApp(db, vault, pro, bots, origins, google, owners, Math.max(0, Number(setting('RECALL_PROXIES')) || 0), mail)
     } catch (e) {
       if (tries <= 1 || !/Network|ServerSelection|PoolCleared/.test((e as Error).name)) throw e
       await new Promise((r) => setTimeout(r, 1500))
@@ -60,8 +69,10 @@ try {
     }
   }
   const server = createServer(await begin(5)).listen(port, host, () => console.log(`RecallMeet server is ready on http://${host}:${port}`))
+  const clock = setInterval(() => void mail?.tick(), 20_000)
   // The host sends this before it starts a new version. Running requests may finish first.
   process.once('SIGTERM', () => {
+    clearInterval(clock)
     setTimeout(() => process.exit(0), 20_000).unref()
     server.close(() => void client.close().finally(() => process.exit(0)))
     server.closeIdleConnections()

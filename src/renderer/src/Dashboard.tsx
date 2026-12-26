@@ -1,17 +1,19 @@
-import { Check, Search } from 'lucide-react'
+import { Check, Clock, ListChecks, ListVideo, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { TRIAL_DAYS } from '../../shared/tiers'
 import type { MeetingRow, Prompt, TaskView } from '../../shared/types'
 import type { Open } from './Ask'
 import { dayStart, device, duration, here, size } from './hooks'
 import { Waiting } from './Notetaker'
 import { Empty, MeetingTable } from './Meetings'
+import { NextReminder } from './Reminders'
 import { TaskItem } from './Tasks'
 import { Wave } from './Wave'
 
 const DAYS = 14
 
-export function Dashboard({ meetings, textOn, needLogin, open, go, ask, record, addFile, addLink }: {
-  meetings: MeetingRow[]; textOn: boolean; /** A login gives free text. */ needLogin: boolean; open: Open; go: (page: 'meetings' | 'tasks' | 'prompts' | 'settings') => void; ask: (question: string) => void; record: () => void; addFile: () => void
+export function Dashboard({ mails, meetings, textOn, needLogin, open, go, ask, record, addFile, addLink }: {
+  /** Changes when a reminder was added. */ mails: number; meetings: MeetingRow[]; textOn: boolean; /** A login gives free text. */ needLogin: boolean; open: Open; go: (page: 'meetings' | 'tasks' | 'reminders' | 'prompts' | 'settings') => void; ask: (question: string) => void; record: () => void; addFile: () => void
   /** Only on a phone: send the notetaker to a meeting. */
   addLink?: (link?: string, title?: string, at?: number) => void
 }) {
@@ -26,9 +28,10 @@ export function Dashboard({ meetings, textOn, needLogin, open, go, ask, record, 
   const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
   const today = dayStart(Date.now())
   const sum = (list: MeetingRow[], f: (m: MeetingRow) => number): number => list.reduce((t, m) => t + f(m), 0)
+  const week = meetings.filter((m) => m.startedAt > today - 6 * 86_400_000)
   const latest = meetings.find((m) => m.status === 'done')
   const steps: [string, string, boolean, (() => void) | undefined][] = [
-    ['Log in', needLogin ? 'It is free, and turns speech into text.' : 'Login opens soon. You can already record and add files.', textOn, needLogin ? () => go('settings') : undefined],
+    ['Log in', needLogin ? `${TRIAL_DAYS} days free. It turns speech into text.` : 'Login opens soon. You can already record and add files.', textOn, needLogin ? () => go('settings') : undefined],
     [here() === 'phone' ? 'Record a class or add a file' : 'Record a call or add a file', 'A short video is a good first try.', meetings.length > 0, addFile],
     ['Open it and press Brief', 'You get the main points with times.', meetings.some((m) => m.answers > 0), latest && (() => open(latest.id))],
     ['Save a prompt of your own', 'It becomes a button on every meeting.', !!prompts?.length, () => go('prompts')]
@@ -45,6 +48,12 @@ export function Dashboard({ meetings, textOn, needLogin, open, go, ask, record, 
           <input aria-label="Ask all meetings" placeholder="Budget ke baare mein kya baat hui thi?" maxLength={1000} disabled={!textOn || !meetings.length} value={question} onChange={(e) => setQuestion(e.target.value)} />
           <button className="btn yellow" disabled={!textOn || !question.trim()}><Search size={15} aria-hidden="true" /> Ask</button>
         </form>
+      </section>
+      <section className="tiles" aria-label="At a glance">
+        <button className="tile" onClick={() => go('tasks')}><ListChecks size={18} aria-hidden="true" /><small>Open tasks</small><b>{tasks.length}</b><span>{tasks.filter((t) => t.owner === 'You').length} for you</span></button>
+        <NextReminder version={mails} go={() => go('reminders')} />
+        <button className="tile" onClick={() => go('meetings')}><ListVideo size={18} aria-hidden="true" /><small>Last 7 days</small><b>{week.length}</b><span>{week.length === 1 ? 'meeting' : 'meetings'}</span></button>
+        <button className="tile" onClick={() => go('meetings')}><Clock size={18} aria-hidden="true" /><small>Recorded in total</small><b>{duration(sum(meetings, (m) => m.duration))}</b><span>{meetings.length} {meetings.length === 1 ? 'recording' : 'recordings'}</span></button>
       </section>
       {addLink && <Waiting add={addLink} />}
       {prompts && steps.some(([, , done]) => !done) && (

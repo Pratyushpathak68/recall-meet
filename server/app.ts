@@ -5,6 +5,7 @@ import type { Binary, Db } from 'mongodb'
 import type { Bots } from './bots.ts'
 import { upcoming } from './calendar.ts'
 import { Go, type Google } from './google.ts'
+import { stopPage, type Mail } from './mail.ts'
 import type { Pro } from './pro.ts'
 import { Refused } from './refused.ts'
 import { checkPassword, hashPassword, newToken, tokenId, type Vault } from './crypto.ts'
@@ -22,6 +23,14 @@ const DAY = 86_400_000
 const MAX_BODY = 8 * 1024 * 1024
 /** One hour of WAV, or many hours of the smaller copy. */
 const MAX_SOUND = 120 * 1024 * 1024
+
+/** Answers with a page for the browser. */
+class Page {
+  readonly html: string
+  constructor(html: string) {
+    this.html = html
+  }
+}
 
 /** Counts tries in memory. Enough for one server. */
 class Limit {
@@ -83,7 +92,7 @@ async function body(req: IncomingMessage): Promise<Record<string, unknown>> {
 const text = (v: unknown, max: number): string => (typeof v === 'string' && v.length <= max ? v.trim() : '')
 const bytes = (v: Binary | Buffer): Buffer => (Buffer.isBuffer(v) ? v : Buffer.from(v.buffer))
 
-export async function createApp(db: Db, vault: Vault, pro: Pro | null = null, bots: Bots | null = null, origins: string[] = [], google: Google | null = null, owners: Owners | null = null, proxies = 0): Promise<RequestListener> {
+export async function createApp(db: Db, vault: Vault, pro: Pro | null = null, bots: Bots | null = null, origins: string[] = [], google: Google | null = null, owners: Owners | null = null, proxies = 0, mail: Mail | null = null): Promise<RequestListener> {
   const users = db.collection<UserDoc>('users')
   const sessions = db.collection<SessionDoc>('sessions')
   const meetings = db.collection<MeetingDoc>('meetings')
@@ -91,6 +100,7 @@ export async function createApp(db: Db, vault: Vault, pro: Pro | null = null, bo
   await Promise.all([
     pro?.prepare(),
     bots?.prepare(),
+    mail?.prepare(),
     users.createIndex({ emailId: 1 }, { unique: true }),
     users.createIndex({ googleId: 1 }, { unique: true, partialFilterExpression: { googleId: { $exists: true } } }),
     sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
@@ -100,6 +110,7 @@ export async function createApp(db: Db, vault: Vault, pro: Pro | null = null, bo
   const byIp = new Limit(60, 15 * 60_000)
   const byUser = new Limit(10, 15 * 60_000)
   const byPro = new Limit(40, 60_000, 'Too many requests at once. Please wait a minute.', 60)
+  const byMail = new Limit(60, 60_000, 'Too many requests at once. Please wait a minute.', 60)
   const byBots = new Limit(60, 60_000, 'Too many requests at once. Please wait a minute.', 60)
   /** Who is sending a long sound now. One at a time each, or a few users could fill the memory. */
   const sending = new Set<string>()
@@ -125,6 +136,13 @@ export async function createApp(db: Db, vault: Vault, pro: Pro | null = null, bo
     const route = `${req.method} ${path}`
     const ip = address(req, proxies)
     if (route === 'GET /api/health') return { ok: true }
+
+    if (path === '/api/mail/stop' && (req.method === 'GET' || req.method === 'POST')) {
+      byIp.check(ip)
+      byIp.add(ip)
+      const token = text(new URL(req.url ?? '/', 'http://x').searchParams.get('t'), 100)
+      return new Page(stopPage(token, req.method === 'GET' ? null : ((await mail?.stop(token)) ?? false)))
+    }
 
     if (path.startsWith('/api/google/')) {
       byIp.check(ip)
@@ -212,6 +230,7 @@ export async function createApp(db: Db, vault: Vault, pro: Pro | null = null, bo
       await prompts.deleteOne({ _id: userId })
       await pro?.forget(userId)
       await bots?.forget(userId)
+      await mail?.forget(userId)
       await users.deleteOne({ _id: userId })
       await sessions.deleteMany({ userId })
       return {}
@@ -270,6 +289,22 @@ export async function createApp(db: Db, vault: Vault, pro: Pro | null = null, bo
         if (!system || !user) throw new Refused(400, 'Bad request')
         return (free ? pro.freeChat : pro.chat).call(pro, userId, { system, user, json: b.json === true, maxTokens: Math.min(4000, Math.max(100, Number(b.maxTokens) || 1500)), effort: b.effort === 'medium' ? 'medium' : 'low' })
       }
+      throw new Refused(404, 'Not found')
+    }
+    if (path.startsWith('/api/mail')) {
+      byMail.check(userId)
+      byMail.add(userId)
+      if (!mail) {
+        if (route === 'GET /api/mail') return { ready: false, me: { name: '', email: '' }, proved: false, leftToday: 0, list: [] }
+        throw new Refused(503, 'Emails are not set up on this server yet.')
+      }
+      if (route === 'GET /api/mail') return mail.box(userId)
+      if (route === 'POST /api/mail') return mail.add(userId, await body(req))
+      if (route === 'POST /api/mail/code') return mail.code(userId).then(() => ({}))
+      if (route === 'POST /api/mail/prove') return mail.prove(userId, text((await body(req)).code, 10)).then(() => ({}))
+      if (route === 'POST /api/mail/finished') return mail.finished(userId, text((await body(req)).task, 100)).then(() => ({}))
+      const one = /^\/api\/mail\/([0-9a-f-]{36})$/.exec(path)?.[1]
+      if (one && req.method === 'DELETE') return mail.remove(userId, one).then(() => ({}))
       throw new Refused(404, 'Not found')
     }
     if (route === 'GET /api/meetings') {
@@ -336,6 +371,7 @@ export async function createApp(db: Db, vault: Vault, pro: Pro | null = null, bo
     const send = (code: number, v: unknown): void => void res.writeHead(code, { ...allow, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(v))
     answer(req).then((v) => {
       if (v instanceof Go) return void res.writeHead(302, { Location: v.to, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }).end()
+      if (v instanceof Page) return void res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'" }).end(v.html)
       if (!(v instanceof Readable)) return send(200, v)
       res.writeHead(200, { ...allow, 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' })
       v.on('error', () => res.destroy()).pipe(res)

@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import type { Groq } from '../src/main/groq'
 import { AnyAi, FreeAi, ProAi } from '../src/main/pro'
+import { needsPlan } from '../src/shared/tiers'
 import type { Plan } from '../src/shared/types'
 
 function setup() {
@@ -62,4 +63,21 @@ it('a short wait does not break a question', async () => {
   server.fail = 2
   expect(await ai.chat('a', 'b')).toBe('from server')
   expect(slept).toEqual([5500, 5500])
+})
+
+it('says why a plan is needed', () => {
+  const now = Date.now()
+  const day = { ...FREE, until: now + 1000 }
+  expect(needsPlan(null, true)).toBeNull()
+  expect(needsPlan({ free: day, pro: null }, false, now)).toBeNull()
+  expect(needsPlan({ free: FREE, pro: null }, false, now)).toBeNull()
+  expect(needsPlan({ free: { ...day, until: now }, pro: null }, false, now)).toBe('trial')
+  expect(needsPlan({ free: { ...day, secondsLeft: 40 }, pro: null }, false, now)).toBe('today')
+  expect(needsPlan({ free: { ...day, requestsLeft: 0 }, pro: null }, false, now)).toBe('today')
+  const big = { ...PRO, secondsLeft: 5000 }
+  expect(needsPlan({ free: { ...day, until: 0 }, pro: big }, true, now)).toBeNull()
+  expect(needsPlan({ free: { ...day, until: 0 }, pro: big }, false, now)).toBe('off')
+  expect(needsPlan({ free: day, pro: big }, false, now)).toBeNull()
+  expect(needsPlan({ free: day, pro: { ...big, requestsLeft: 0 } }, true, now)).toBe('plan')
+  expect(needsPlan({ free: { ...day, until: 0 }, pro: { ...big, until: now - 1 } }, true, now)).toBe('trial')
 })

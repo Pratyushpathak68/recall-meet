@@ -13,7 +13,9 @@ import { Bots } from '../server/bots'
 import { connect } from '../server/connect'
 import type { Google } from '../server/google'
 import { Vault } from '../server/crypto'
+import { Mail, type Letter } from '../server/mail'
 import { Pro } from '../server/pro'
+import type { MailBox } from '../src/shared/mail'
 import { TIERS } from '../src/shared/tiers'
 import { makeConsent } from '../src/main/consent'
 import { Prompts } from '../src/main/prompts'
@@ -374,13 +376,21 @@ it('free day: works without Pro, the key stays on the server, and the limit hold
     expect(chats.filter((r) => r.status === 'fulfilled').length).toBe(1)
 
     const plan = await l.sync.request('GET', '/api/plan')
-    expect(plan.free).toEqual({ seconds: 5, requests: 3, secondsLeft: 0, requestsLeft: 0 })
+    expect(plan.free).toEqual({ seconds: 5, requests: 3, secondsLeft: 0, requestsLeft: 0, until: expect.any(Number) })
+    expect(Math.abs((plan.free as { until: number }).until - Date.now() - 3 * 86_400_000)).toBeLessThan(120_000)
     expect(auth).toBe('Bearer gsk_secret')
     expect(JSON.stringify(plan)).not.toContain('gsk_')
     const other = laptop('free2', at)
     await other.enter('/api/register', 'free2@example.com')
     expect((await other.sync.request('GET', '/api/plan')).free).toMatchObject({ secondsLeft: 5 })
     expect((await make('').plan('x')).free).toBeNull()
+    // Three days later: a new day does not help any more.
+    const before = heard
+    await db.collection('users').updateMany({}, { $set: { createdAt: new Date(Date.now() - 3 * 86_400_000) } })
+    await expect(other.sync.request('POST', '/api/free/speech', second)).rejects.toMatchObject({ code: 402, message: expect.stringContaining('3 free days') })
+    await expect(other.sync.request('POST', '/api/free/chat', { system: 'a', user: 'b' })).rejects.toMatchObject({ code: 402 })
+    expect((await other.sync.request('GET', '/api/plan')).free).toMatchObject({ secondsLeft: 0, requestsLeft: 0 })
+    expect(heard).toBe(before)
     await l.sync.deleteAccount('long password 1')
     expect(await db.collection('freedays').countDocuments()).toBe(0)
   } finally {
@@ -441,5 +451,83 @@ it('only the owner has the biggest plan without paying', async () => {
   } finally {
     online.s.close()
     here.s.close()
+  }
+}, 60_000)
+
+it('emails: proved address, checked first, sent on time, stopped by the receiver', async () => {
+  const letters: Letter[] = []
+  let works = true
+  const vault = new Vault(randomBytes(32).toString('hex'))
+  const mail = new Mail(db, vault, async (l) => { if (!works) throw Object.assign(new Error('x'), { code: 'EAUTH' }); letters.push(l) }, 'https://server.example')
+  const own = createServer(await createApp(db, vault, null, null, [], null, null, 0, mail))
+  await new Promise<void>((r) => own.listen(0, '127.0.0.1', r))
+  const at = `http://127.0.0.1:${(own.address() as AddressInfo).port}`
+  const rows = db.collection<{ _id: string; next: Date | null }>('reminders')
+  const due = async () => { await rows.updateMany({ state: 'on' }, { $set: { next: new Date(Date.now() - 1000) } }); await mail.tick() }
+  try {
+    const l = laptop('mail1', at)
+    await l.enter('/api/register', 'mail1@example.com')
+    const ask = (b: object) => l.sync.request('POST', '/api/mail', b)
+    const soon = Date.now() + 3_600_000
+    const me = { kind: 'me', to: null, tasks: ['Send budget'], note: '', due: soon, at: [soon], until: null, task: 'm/1', agreed: true }
+    await expect(ask(me)).rejects.toThrow('prove your email')
+    await l.sync.request('POST', '/api/mail/code', {})
+    const code = /\d{6}/.exec(letters[0].text)![0]
+    await expect(l.sync.request('POST', '/api/mail/prove', { code: '000000' })).rejects.toThrow('not right')
+    await l.sync.request('POST', '/api/mail/prove', { code })
+    await expect(ask({ ...me, agreed: false })).rejects.toThrow('check the email')
+    await expect(ask({ ...me, at: [Date.now() - 9e6] })).rejects.toThrow('still to come')
+    await ask(me)
+    await mail.tick()
+    expect(letters.length).toBe(1)
+    await due()
+    await mail.tick()
+    expect(letters.length).toBe(2)
+    expect(letters[1]).toMatchObject({ to: { email: 'mail1@example.com' }, subject: 'Reminder: Send budget' })
+
+    // Work for somebody goes at once. No links, and nothing readable in the database.
+    const give = { ...me, kind: 'assign', to: { name: 'Riya <b>', email: 'Riya@Example.org' }, task: 'm/2' }
+    await expect(ask({ ...give, tasks: ['Look at evil.com'] })).rejects.toThrow('Links')
+    await ask(give)
+    for (let i = 0; i < 50 && letters.length < 3; i++) await new Promise((r) => setTimeout(r, 100))
+    expect(letters[2]).toMatchObject({ to: { email: 'riya@example.org' }, subject: 'Test gave you work: Send budget', replyTo: { email: 'mail1@example.com' } })
+    expect(letters[2].html).not.toContain('<b>')
+    expect(JSON.stringify(await rows.find().toArray())).not.toMatch(/riya|budget/i)
+    // Finished in the app: the reminder that was still to come does not go.
+    await l.sync.request('POST', '/api/mail/finished', { task: 'm/2' })
+    await due()
+    expect(letters.length).toBe(3)
+
+    // A plan comes every day until its last day.
+    await ask({ ...me, kind: 'plan', to: { name: 'Riya', email: 'riya@example.org' }, task: null, until: soon + 86_400_000 })
+    await rows.updateOne({ kind: 'plan' }, { $set: { next: new Date(soon - 7_200_000) } })
+    await mail.tick()
+    const plan = (await rows.findOne({ kind: 'plan' }))!
+    expect([letters.length, plan.next!.getTime() - soon]).toEqual([4, 86_400_000 - 7_200_000])
+
+    // A wrong password of the mail account: nothing is lost, and it is tried again.
+    works = false
+    await due()
+    works = true
+    expect((await l.sync.request('GET', '/api/mail') as unknown as MailBox).list[0]).toMatchObject({ state: 'on', sent: 1 })
+
+    // Opening the link does nothing yet; pressing the button does.
+    const link = `${at}${letters[3].stop!.slice('https://server.example'.length)}`
+    expect(await (await fetch(link)).text()).toContain('<form method="post"')
+    expect((await rows.findOne({ kind: 'plan' }) as unknown as { state: string }).state).toBe('on')
+    expect(await (await fetch(link, { method: 'POST' })).text()).toContain('Done')
+    await due()
+    expect(letters.length).toBe(4)
+    await expect(ask({ ...give, task: null })).rejects.toThrow('does not want')
+
+    const other = laptop('mail2', at)
+    await other.enter('/api/register', 'mail2@example.com')
+    await other.sync.request('DELETE', `/api/mail/${plan._id}`)
+    expect(await rows.countDocuments()).toBe(3)
+    expect((await other.sync.request('GET', '/api/mail') as unknown as MailBox).list).toEqual([])
+    await l.sync.deleteAccount('long password 1')
+    expect(await rows.countDocuments()).toBe(0)
+  } finally {
+    own.close()
   }
 }, 60_000)
